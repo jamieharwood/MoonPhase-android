@@ -101,6 +101,14 @@
       window.dispatchEvent(new Event('resize'));
       document.dispatchEvent(new CustomEvent('orbitly:card-layout', { detail: { id: id, maximized: maximized } }));
       requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
+      if (card === 'tides') {
+        var kicks = 0;
+        (function kick() {
+          window.dispatchEvent(new Event('resize'));
+          document.dispatchEvent(new CustomEvent('orbitly:card-layout', { detail: { id: id, maximized: maximized } }));
+          if (++kicks < 8) setTimeout(kick, 120);
+        })();
+      }
     });
   }
 
