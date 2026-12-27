@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.jamieharwood.moonphase"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.2.5"
+        versionCode = 9
+        versionName = "1.2.6"
     }
 
     signingConfigs {
