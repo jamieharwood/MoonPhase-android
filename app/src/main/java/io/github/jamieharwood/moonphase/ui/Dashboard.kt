@@ -371,6 +371,14 @@ private fun EarthCard(s: Snapshot, u: Units) = DashCard(stringResource(R.string.
 @Composable
 private fun NearEarthCard(s: Snapshot, u: Units, loading: Boolean, sky: io.github.jamieharwood.moonphase.data.SkyFeeds.SkyLive) = DashCard(stringResource(R.string.card_near)) {
     val l = s.live
+    NearEarthGlobe(
+        sky,
+        mapOf(
+            "iss" to l.issAltitudeKm,
+            "tiangong" to l.tiangongAltitudeKm,
+            "hubble" to l.hubbleAltitudeKm,
+        ),
+    )
     KV(stringResource(R.string.near_stations), stringResource(R.string.near_altitude), header = true)
     KV("ISS", distKm(l.issAltitudeKm, u))
     KV("Tiangong", distKm(l.tiangongAltitudeKm, u))

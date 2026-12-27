@@ -333,4 +333,16 @@
     <string name="dir_sw">SW</string>
     <string name="dir_w">W</string>
     <string name="dir_nw">NW</string>
+
+    <string name="neo_hint">Drag to look around. Scroll or pinch to zoom.</string>
+    <string name="neo_play">Play</string>
+    <string name="neo_pause">Pause</string>
+    <string name="neo_shells">Shells</string>
+    <string name="neo_reset">Reset view</string>
+    <string name="enc_hint">Drag to look around. Scroll or pinch to zoom.</string>
+    <string name="enc_schematic">Schematic flyby at the published miss distance.</string>
+    <string name="enc_prev">Previous</string>
+    <string name="enc_next">Next</string>
+    <string name="enc_play">Play</string>
+    <string name="enc_pause_btn">Pause</string>
 </resources>

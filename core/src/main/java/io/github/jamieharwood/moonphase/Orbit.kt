@@ -128,6 +128,33 @@ object Orbit {
         return Fix(Math.toDegrees(lat), ((Math.toDegrees(lon) + 540) % 360) - 180, r - RE, speed)
     }
 
+    /** Inertial position in kilometres, for the Near Earth globe. */
+    fun eciKm(el: Elements, epochMs: Long): DoubleArray {
+        val jd = 2440587.5 + epochMs / 86_400_000.0
+        val dtMin = (jd - el.epochJd) * 1440.0
+        val n = el.meanMotion * 2.0 * Math.PI / 1440.0
+        val a = Math.cbrt(MU / (n / 60.0 * n / 60.0))
+        val e = el.eccentricity
+        val i = el.inclinationDeg * DEG
+        val p = a * (1 - e * e)
+        val n0 = el.meanMotion * 2.0 * Math.PI / 86400.0
+        val factor = 1.5 * J2 * (RE / p) * (RE / p) * n0
+        val raan = (el.raanDeg * DEG - factor * cos(i) * (dtMin * 60.0) + 8 * Math.PI) % (2 * Math.PI)
+        val argp = (el.argPerigeeDeg * DEG + factor * (2.0 - 2.5 * sin(i) * sin(i)) * (dtMin * 60.0) + 8 * Math.PI) % (2 * Math.PI)
+        val m = (el.meanAnomalyDeg * DEG + n * dtMin + 8 * Math.PI) % (2 * Math.PI)
+        val ea = Astro.solveKepler(m, e)
+        val xv = a * (cos(ea) - e)
+        val yv = a * sqrt(1 - e * e) * sin(ea)
+        val v = atan2(yv, xv)
+        val r = sqrt(xv * xv + yv * yv)
+        val u = v + argp
+        return doubleArrayOf(
+            r * (cos(u) * cos(raan) - sin(u) * sin(raan) * cos(i)),
+            r * (cos(u) * sin(raan) + sin(u) * cos(raan) * cos(i)),
+            r * (sin(u) * sin(i)),
+        )
+    }
+
     fun look(fix: Fix, lat: Double, lon: Double): Look {
         val lat1 = lat * DEG
         val lat2 = fix.latitudeDeg * DEG

@@ -332,7 +332,7 @@ fun OrreryBlock(s: Snapshot, u: Units) {
     }
     val whenAt = s.timestamp.plusDays(days.toLong())
     DashCard(stringResource(R.string.card_solar_motion)) {
-        OrreryCanvas(whenAt, inner, angled)
+        OrreryStage(whenAt, inner, angled)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(play, { play = !play }, { Text(stringResource(if (play) R.string.orrery_pause else R.string.orrery_play)) })
             FilterChip(speed == 1, { speed = 1 }, { Text(stringResource(R.string.orrery_day)) })
@@ -455,6 +455,7 @@ fun PassesCard(s: Snapshot, sky: SkyFeeds.SkyLive) {
     val zone = ZoneId.systemDefault()
     DashCard(stringResource(R.string.card_passes)) {
         Text(stringResource(R.string.passes_calculated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SkyDome(s, sky)
         GroundMap(sky.elements, s)
         if (passes.isEmpty()) Text(stringResource(R.string.passes_empty))
         passes.forEach { p ->
@@ -515,6 +516,7 @@ fun LaunchesCard(sky: SkyFeeds.SkyLive) {
 fun AsteroidsCard(sky: SkyFeeds.SkyLive) {
     if (sky.approaches.isEmpty()) return
     DashCard(stringResource(R.string.card_asteroids)) {
+        EncounterGlobe(sky.approaches)
         sky.approaches.forEach { a ->
             KV(a.name, stringResource(R.string.ast_ld, a.lunarDistances))
             Text(a.time.take(16).replace('T', ' '), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
