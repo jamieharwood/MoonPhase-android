@@ -120,6 +120,22 @@ fun Dashboard(
     val visible = state.settings.cardOrder.filter { it !in state.settings.hiddenCards }
     val grid = rememberLazyStaggeredGridState()
     var dragId by remember { mutableStateOf<String?>(null) }
+    var maximized by remember { mutableStateOf<String?>(null) }
+    var infoCard by remember { mutableStateOf<String?>(null) }
+    val payload = remember(s, state.sky, state.settings.theme, state.settings.nightMode) {
+        webPayload(s, state.sky, state.settings.theme, state.settings.nightMode && pro)
+    }
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalCardChrome provides CardChrome(maximized, { maximized = if (maximized == it) null else it }, { infoCard = it }),
+        LocalMaximized provides (maximized != null),
+        LocalWebPayload provides payload,
+    ) {
+    if (maximized != null) {
+        androidx.activity.compose.BackHandler { maximized = null }
+        Column(Modifier.fillMaxSize().padding(contentPadding).padding(12.dp)) {
+            CardBody(maximized!!, state, s, u, onToggleAscii, onMetric, onRange, onExport, pro, onUnlock)
+        }
+    } else {
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Adaptive(minCard),
         state = grid,
@@ -162,6 +178,16 @@ fun Dashboard(
         }
         item(span = StaggeredGridItemSpan.FullLine) { DashboardFooter() }
     }
+    }
+    }
+    infoCard?.let { key ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { infoCard = null },
+            title = { Text(stringResource(R.string.src_title)) },
+            text = { Text(cardSource(key)) },
+            confirmButton = { TextButton(onClick = { infoCard = null }) { Text(stringResource(R.string.src_close)) } },
+        )
+    }
 }
 
 @Composable
@@ -177,6 +203,7 @@ private fun CardBody(
     pro: Boolean,
     onUnlock: () -> Unit,
 ) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalCardKey provides id) {
     when (id) {
         "moon" -> MoonCard(s, u, state.settings.asciiMoon, onToggleAscii)
         "radiant" -> RadiantCard(s)
@@ -199,6 +226,44 @@ private fun CardBody(
         else LockedCard(stringResource(R.string.card_history), stringResource(R.string.pro_history_teaser), onUnlock)
         else -> Spacer(Modifier.height(0.dp))
     }
+    }
+}
+
+internal data class CardChrome(
+    val maximized: String?,
+    val onMaximize: (String) -> Unit,
+    val onInfo: (String) -> Unit,
+)
+internal val LocalCardChrome = androidx.compose.runtime.staticCompositionLocalOf { CardChrome(null, {}, {}) }
+internal val LocalCardKey = androidx.compose.runtime.staticCompositionLocalOf { "" }
+internal val LocalMaximized = androidx.compose.runtime.staticCompositionLocalOf { false }
+internal val LocalWebPayload = androidx.compose.runtime.staticCompositionLocalOf<WebPayload?> { null }
+
+@Composable
+internal fun HostedCard(card: String, height: androidx.compose.ui.unit.Dp) {
+    val payload = LocalWebPayload.current ?: return
+    WebCard(card, payload, height)
+}
+
+private fun cardSource(id: String): String = when (id) {
+    "moon" -> "Moon phase, illumination, distance, the next new and full moon, and the next moonrise and moonset, from Paul Schlyter's lunar and solar elements."
+    "radiant" -> "Active windows, peak dates, zenithal hourly rates, entry speeds, parent bodies and radiant positions from the International Meteor Organization working list. Shower parameters cross-checked with the IAU Meteor Data Center."
+    "tides" -> "Relative tidal strength from the equilibrium tide. Lunar and solar forces scale with mass over distance cubed, using Paul Schlyter's lunar and solar elements."
+    "tonight" -> "Planets and the Moon for the night ahead, calculated on this device with astronomy-engine."
+    "solar" -> "The moving view uses the same JPL Keplerian elements as the distance table."
+    "earth" -> "Daylight, sunrise and sunset from the NOAA solar calculator."
+    "swx" -> "Planetary Kp, the three-day outlook, solar-wind speed, density and Bz, and the OVATION aurora oval, from NOAA SWPC."
+    "solar-activity" -> "GOES X-ray flux and the sunspot number from NOAA SWPC."
+    "near" -> "Altitudes of the ISS, Tiangong and Hubble, and Starlink and Kuiper counts, from the TLE catalogue. Station positions use satellite.js."
+    "passes" -> "Ground tracks and passes above 10° are calculated on this device with satellite.js, from the latest orbital elements."
+    "deep" -> "Voyager 1, Voyager 2 and New Horizons are propagated from JPL Horizons state vectors. James Webb's distance is fetched from JPL Horizons."
+    "events" -> "Solstices use average calendar dates. Perihelion and aphelion use the usual early-January and early-July dates."
+    "sky" -> "Meteor-shower peaks from the IMO working list. Eclipses through 2030 from the NASA eclipse catalogue."
+    "launches" -> "Upcoming launches from Launch Library 2, published by The Space Devs."
+    "asteroids" -> "Close approaches from the NASA/JPL CNEOS close-approach API."
+    "comets" -> "Bright comets from the Comet Observation Database (COBS)."
+    "history" -> "Each point is an Orbitly snapshot of the same calculations as the dashboard cards."
+    else -> "Orbitly calculations."
 }
 
 @Composable
@@ -214,6 +279,16 @@ internal fun DashCard(title: String, action: (@Composable () -> Unit)? = null, c
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = palette?.accent ?: Color.Unspecified, modifier = Modifier.weight(1f))
                 action?.invoke()
+                val chrome = LocalCardChrome.current
+                val cardKey = LocalCardKey.current
+                if (cardKey.isNotEmpty()) {
+                    androidx.compose.material3.IconButton(onClick = { chrome.onInfo(cardKey) }, modifier = Modifier.size(36.dp)) {
+                        Text("i", fontWeight = FontWeight.Bold)
+                    }
+                    androidx.compose.material3.IconButton(onClick = { chrome.onMaximize(cardKey) }, modifier = Modifier.size(36.dp)) {
+                        Text(if (chrome.maximized == cardKey) "⤡" else "⤢")
+                    }
+                }
             }
             Spacer(Modifier.height(2.dp))
             content()
@@ -268,7 +343,7 @@ private fun MoonCard(s: Snapshot, u: Units, ascii: Boolean, onToggle: () -> Unit
                 Text(s.moonAscii.joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 15.sp,
                     modifier = Modifier.padding(vertical = 24.dp))
             } else {
-                MoonGraphic(s.moonPhaseFraction)
+                HostedCard("moon", 240.dp)
             }
         }
         Text("${s.moonIlluminationPercent}%", style = MaterialTheme.typography.displayMedium,
@@ -371,14 +446,7 @@ private fun EarthCard(s: Snapshot, u: Units) = DashCard(stringResource(R.string.
 @Composable
 private fun NearEarthCard(s: Snapshot, u: Units, loading: Boolean, sky: io.github.jamieharwood.moonphase.data.SkyFeeds.SkyLive) = DashCard(stringResource(R.string.card_near)) {
     val l = s.live
-    NearEarthGlobe(
-        sky,
-        mapOf(
-            "iss" to l.issAltitudeKm,
-            "tiangong" to l.tiangongAltitudeKm,
-            "hubble" to l.hubbleAltitudeKm,
-        ),
-    )
+    HostedCard("near", 340.dp)
     KV(stringResource(R.string.near_stations), stringResource(R.string.near_altitude), header = true)
     KV("ISS", distKm(l.issAltitudeKm, u))
     KV("Tiangong", distKm(l.tiangongAltitudeKm, u))

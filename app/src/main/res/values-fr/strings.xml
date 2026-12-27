@@ -345,4 +345,9 @@
     <string name="enc_next">Next</string>
     <string name="enc_play">Play</string>
     <string name="enc_pause_btn">Pause</string>
+    <string name="src_title">Sources des données</string>
+    <string name="src_close">Fermer</string>
+    <string name="card_maximize">Agrandir</string>
+    <string name="card_restore">Restaurer</string>
+    <string name="src_button">Source des données</string>
 </resources>

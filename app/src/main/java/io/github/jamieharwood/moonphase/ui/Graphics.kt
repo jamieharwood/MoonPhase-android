@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -35,7 +40,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
 
 private const val TAU = 2 * PI
 
@@ -67,59 +71,191 @@ private fun nightTone(c: Color): Color {
     return Color(red = 0.15f + 0.65f * l, green = 0f, blue = 0f, alpha = c.alpha)
 }
 
-/** Moon disc with craters, a terminator matching [phase] (0 new … 0.5 full) and twinkling stars. */
+/** Animated moon matching the web `drawAnimatedMoon` routine: glow, maria, craters, terminator, base and landing rocket. */
 @Composable
-fun MoonGraphic(phase: Double, size: Dp = 200.dp) {
-    val stars = remember {
-        val r = Random(42)
-        List(70) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 1.4f, r.nextFloat() * TAU.toFloat()) }
-    }
-    val craters = remember {
-        listOf(
-            floatArrayOf(-0.35f, -0.30f, 0.16f), floatArrayOf(0.30f, -0.42f, 0.10f), floatArrayOf(0.18f, 0.05f, 0.22f),
-            floatArrayOf(-0.20f, 0.38f, 0.13f), floatArrayOf(0.48f, 0.30f, 0.09f), floatArrayOf(-0.55f, 0.05f, 0.08f),
-        )
-    }
-    val t by rememberInfiniteTransition(label = "twinkle").animateFloat(
-        0f, TAU.toFloat() * 10, infiniteRepeatable(tween(60_000, easing = LinearEasing), RepeatMode.Restart), label = "t",
-    )
-    val sky = nightTone(Color(0xFF050A1A))
-    val starColor = nightTone(Color(1f, 1f, 0.95f))
-    val disc = nightTone(Color(0xFFEDE6CC))
-    val crater = nightTone(Color(0x8C9E998C))
-    val shadow = nightTone(Color(0xE0080D1A))
-    val rim = nightTone(Color(0x26FFF7D9))
-    Canvas(Modifier.size(size).clip(RoundedCornerShape(16.dp))) {
-        drawRect(sky)
-        for (s in stars) {
-            val a = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * 1.7f + s[3]))
-            drawCircle(starColor.copy(alpha = a), s[2], Offset(s[0] * this.size.width, s[1] * this.size.height))
+fun MoonGraphic(phase: Double, size: Dp = 220.dp) {
+    val features = remember { moonFeatures() }
+    var nowMs by remember { mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val start = android.os.SystemClock.uptimeMillis()
+        while (true) {
+            nowMs = android.os.SystemClock.uptimeMillis() - start
+            kotlinx.coroutines.delay(16)
         }
-        val c = center
-        val r = this.size.minDimension * 0.36f
-        drawCircle(disc, r, c)
-        for (k in craters) drawCircle(crater, k[2] * r, Offset(c.x + k[0] * r, c.y + k[1] * r))
+    }
+    val now = nowMs.toFloat()
+    val night = LocalNightMode.current
+    Canvas(Modifier.size(size)) {
+        val cssW = this.size.width
+        val cssH = this.size.height
+        drawRect(if (night) Color.Black else Color(0xFF050A1A))
+        features.stars.forEach { star ->
+            val twinkle = 0.25f + 0.75f * abs(sin(now / 700f * star.v + star.p))
+            val x = ((star.x + now / 90000f) % 1f) * cssW
+            drawCircle(Color.White.copy(alpha = twinkle * 0.9f), star.s, Offset(x, star.y * cssH))
+        }
+        val cx = cssW / 2f
+        val cy = cssH / 2f + sin(now / 2400f) * 2f
+        val radius = minOf(cssW, cssH) * 0.36f
+        val pulse = 0.65f + 0.35f * sin(now / 1100f)
+        drawCircle(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(Color(0x73F0E68C).copy(alpha = 0.55f + 0.45f * pulse), Color.Transparent),
+                Offset(cx, cy), radius * 1.7f,
+            ),
+            radius * 1.7f, Offset(cx, cy),
+        )
+        val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(cx, cy), radius)) }
+        clipPath(disc) {
+            val lightX = sin(phase * TAU).toFloat() * radius * 0.42f
+            drawRect(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(Color(0xFFFFFDF8), Color(0xFFE7DCC0), Color(0xFFB6A684)),
+                    Offset(cx + lightX * 0.3f, cy - radius * 0.28f), radius,
+                ),
+            )
+            val rot = sin(now / 4200f) * 0.28f
+            val tilt = sin(now / 6100f) * 0.08f
+            fun project(lon: Float, lat: Float): Triple<Float, Float, Float> {
+                val x = cos(lat) * sin(lon + rot)
+                val y = sin(lat + tilt)
+                val z = cos(lat) * cos(lon + rot)
+                return Triple(cx + x * radius, cy - y * radius, z)
+            }
+            features.maria.forEach { mare ->
+                val p = project(mare.lon, mare.lat)
+                if (p.third > 0.05f) {
+                    drawOval(
+                        Color(0x47786E60),
+                        Offset(p.first - mare.r * radius * p.third, p.second - mare.r * radius * 0.72f * p.third),
+                        androidx.compose.ui.geometry.Size(mare.r * radius * p.third * 2f, mare.r * radius * 0.72f * p.third * 2f),
+                    )
+                }
+            }
+            features.craters.forEach { crater ->
+                val p = project(crater.lon, crater.lat)
+                if (p.third > 0.08f) {
+                    val cr = crater.r * radius * p.third
+                    drawCircle(Color(0x595A5246).copy(alpha = 0.35f * crater.shade), cr, Offset(p.first, p.second))
+                    drawCircle(Color(0x2EFFFAEC), cr * 0.55f, Offset(p.first - cr * 0.2f, p.second - cr * 0.2f))
+                }
+            }
+            val sheen = now / 2600f
+            drawCircle(Color(0x38FFFFFF), radius * 0.09f, Offset(cx + cos(sheen) * radius * 0.34f, cy + sin(sheen * 0.8f) * radius * 0.18f))
+            drawPath(phaseShadow(cx, cy, radius, phase.toFloat()), Color(0xD6070A14))
+            drawCircle(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(Color.Transparent, Color(0x61000000)), Offset(cx, cy), radius,
+                ),
+                radius, Offset(cx, cy),
+            )
+            val base = project(0.22f, -0.38f)
+            val baseScale = radius * 0.34f * maxOf(base.third, 0.35f)
+            drawMoonBase(base.first, base.second, baseScale, now)
+            val shipH = maxOf(26f, radius * 0.46f)
+            val groundedY = base.second - shipH * 0.4f
+            val fromX = minOf(cssW - 18f, cx + radius * 0.95f)
+            val fromY = maxOf(14f, cy - radius * 0.95f)
+            val pose = landingPose(((now % 8000f) / 8000f), base.first, fromX, fromY, groundedY, shipH)
+            drawRocket(pose.x, pose.y, shipH, pose.angle, pose.thrust, now)
+        }
+        drawCircle(Color(0x59FFF8E6), radius, Offset(cx, cy), style = Stroke(1.2f))
+    }
+}
 
-        // Shadow = disc minus lit region, using even-odd fill.
-        val tx = cos(TAU * phase).toFloat()
-        val side = if (phase < 0.5) 1f else -1f
-        val path = Path().apply {
-            fillType = PathFillType.EvenOdd
-            addOval(androidx.compose.ui.geometry.Rect(c, r))
-            val n = 64
-            for (i in 0..n) {
-                val a = -PI / 2 + PI * i / n
-                val p = Offset(c.x + side * r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-                if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-            }
-            for (i in 0..n) {
-                val a = PI / 2 - PI * i / n
-                lineTo(c.x + side * tx * r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-            }
+private data class MoonStar(val x: Float, val y: Float, val s: Float, val p: Float, val v: Float)
+private data class MoonFeature(val lon: Float, val lat: Float, val r: Float, val shade: Float = 1f)
+private data class MoonScene(val stars: List<MoonStar>, val craters: List<MoonFeature>, val maria: List<MoonFeature>)
+
+private fun moonFeatures(): MoonScene {
+    var a = 0x5eed
+    fun rand(): Float {
+        a = a + 0x6D2B79F5
+        var t = (a xor (a ushr 15)) * (1 or a)
+        t = (t + ((t xor (t ushr 7)) * (61 or t))) xor t
+        return ((t xor (t ushr 14)).toLong() and 0xffffffffL) / 4294967296f
+    }
+    val craters = List(36) {
+        MoonFeature(rand() * TAU.toFloat(), (rand() - 0.5f) * PI.toFloat() * 0.82f, 0.018f + rand() * 0.055f, 0.72f + rand() * 0.28f)
+    }
+    val maria = List(5) {
+        MoonFeature(rand() * TAU.toFloat(), (rand() - 0.5f) * PI.toFloat() * 0.55f, 0.12f + rand() * 0.16f)
+    }
+    val stars = List(42) { MoonStar(rand(), rand(), 0.4f + rand() * 1.4f, rand() * TAU.toFloat(), 0.6f + rand() * 1.8f) }
+    return MoonScene(stars, craters, maria)
+}
+
+private fun phaseShadow(cx: Float, cy: Float, r: Float, phase: Float): Path {
+    val c = cos(phase * TAU).toFloat()
+    val rx = maxOf(abs(c) * r, 0.5f)
+    return Path().apply {
+        if (phase <= 0.5f) {
+            arcTo(androidx.compose.ui.geometry.Rect(Offset(cx, cy), r), -90f, -180f, true)
+        } else {
+            arcTo(androidx.compose.ui.geometry.Rect(Offset(cx, cy), r), -90f, 180f, true)
+        }
+        // Terminator ellipse, matching the web fillPhaseShadow.
+        val steps = 28
+        for (i in 0..steps) {
+            val t = PI.toFloat() / 2f - PI.toFloat() * i / steps
+            val x = cx + rx * cos(t) * if (phase <= 0.5f) 1f else -1f
+            val y = cy + r * sin(t)
+            lineTo(x, y)
+        }
+        close()
+    }
+}
+
+private data class Pose(val x: Float, val y: Float, val angle: Float, val thrust: Float)
+
+private fun landingPose(t: Float, padX: Float, fromX: Float, fromY: Float, groundedY: Float, shipH: Float): Pose {
+    val keys = listOf(
+        Pose(fromX, fromY, 0.62f, 0.65f) to 0f,
+        Pose(fromX * 0.62f + padX * 0.38f, fromY * 0.62f + (groundedY - shipH) * 0.38f, 0.3f, 0.8f) to 0.18f,
+        Pose(padX, groundedY - shipH * 0.95f, 0.05f, 1f) to 0.36f,
+        Pose(padX, groundedY, 0f, 0.9f) to 0.54f,
+        Pose(padX, groundedY, 0f, 0f) to 0.62f,
+        Pose(padX, groundedY, 0f, 0f) to 0.8f,
+        Pose(padX + shipH * 0.15f, groundedY - shipH * 1.15f, -0.22f, 1f) to 0.9f,
+        Pose(fromX, fromY, 0.62f, 0.65f) to 1f,
+    )
+    var i = 0
+    while (i < keys.size - 2 && t > keys[i + 1].second) i++
+    val a = keys[i]
+    val b = keys[i + 1]
+    val u = ((t - a.second) / (b.second - a.second)).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+    fun mix(x: Float, y: Float) = x + (y - x) * u
+    return Pose(mix(a.first.x, b.first.x), mix(a.first.y, b.first.y), mix(a.first.angle, b.first.angle), mix(a.first.thrust, b.first.thrust))
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMoonBase(x: Float, y: Float, scale: Float, now: Float) {
+    if (scale < 6f) return
+    drawOval(Color(0x473E4450), Offset(x - scale * 0.46f, y - scale * 0.16f), androidx.compose.ui.geometry.Size(scale * 0.92f, scale * 0.32f))
+    drawOval(Color(0xFFE7EEF5), Offset(x - scale * 0.96f, y - scale * 0.21f), androidx.compose.ui.geometry.Size(scale * 0.48f, scale * 0.22f))
+    val beacon = sin(now / 260f) > 0f
+    drawCircle(if (beacon) Color(0xFFFF3B3B) else Color(0xFF6E2424), scale * 0.04f, Offset(x + scale * 0.2f, y - scale * 0.42f))
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRocket(x: Float, y: Float, height: Float, angle: Float, thrust: Float, now: Float) {
+    rotate(Math.toDegrees(angle.toDouble()).toFloat(), Offset(x, y)) {
+        val w = height * 0.28f
+        if (thrust > 0.04f) {
+            val flicker = 0.72f + 0.28f * sin(now / 37f)
+            val plume = height * (0.28f + 0.9f * thrust) * flicker
+            drawRect(
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xF2FFF8E6), Color(0x00FF4610))),
+                Offset(x - w * 0.5f, y + height * 0.42f),
+                androidx.compose.ui.geometry.Size(w, plume),
+            )
+        }
+        val body = Path().apply {
+            moveTo(x - w * 0.5f, y + height * 0.42f)
+            lineTo(x - w * 0.4f, y - height * 0.2f)
+            quadraticTo(x, y - height * 0.58f, x + w * 0.4f, y - height * 0.2f)
+            lineTo(x + w * 0.5f, y + height * 0.42f)
             close()
         }
-        drawPath(path, shadow)
-        drawCircle(rim, r + 2f, c, style = Stroke(3f))
+        drawPath(body, Color(0xFFF7F9FC))
     }
 }
 

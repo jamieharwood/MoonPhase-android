@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-moon-graphic="animated">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tides.css">
+  <link rel="stylesheet" href="orrery.css">
+  <link rel="stylesheet" href="encounter.css">
+  <link rel="stylesheet" href="near-earth.css">
+  <link rel="stylesheet" href="meteor-showers.css">
+  <link rel="stylesheet" href="sky-views.css">
+  <style>
+    html, body { margin: 0; background: transparent; }
+    .card { margin: 0; box-shadow: none; }
+    .card > h2, .moon-card-head, .card-head-tools { display: none !important; }
+    section.card { display: none; }
+    section.card.is-host { display: block; }
+  </style>
+  <script src="host.js"></script>
+</head>
+<body>
+  <main class="card-grid">
+<section class="card moon-card" id="card-moon">
+      <div class="moon-card-head">
+        <h2 data-i18n="card_moon">&#127769; Moon Phase</h2>
+        <div class="moon-graphic-switch" role="group" data-i18n-aria="w_moon_graphic" aria-label="Moon graphic">
+          <button type="button" class="graphic-btn" data-graphic="ascii" aria-pressed="false">ASCII</button>
+          <button type="button" class="graphic-btn" data-graphic="animated" aria-pressed="true" data-i18n="w_animated">Animated</button>
+        </div>
+      </div>
+      <div class="moon-hero">
+        <div class="moon-stage">
+          <pre class="moon-ascii" id="moon-ascii"></pre>
+          <canvas id="moon-canvas" class="moon-canvas" aria-label="Animated moon phase"></canvas>
+        </div>
+        <div class="moon-illumination" id="moon-illumination">—</div>
+        <div class="moon-illumination-label" data-i18n="moon_illuminated">illuminated</div>
+        <div class="moon-phase-name" id="moon-phase-name">—</div>
+        <div class="moon-badges" id="moon-badges"></div>
+      </div>
+      <div class="moon-cycle">
+        <div class="moon-cycle-head">
+          <span class="stat-label" data-i18n="moon_lunar_cycle">Lunar cycle</span>
+          <span class="moon-cycle-day" id="moon-cycle-day">—</span>
+        </div>
+        <div class="moon-cycle-track" role="progressbar" data-i18n-aria="w_cycle_progress" aria-label="Progress through the lunar cycle"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="moon-cycle-track">
+          <div class="moon-cycle-fill" id="moon-cycle-fill"></div>
+        </div>
+        <div class="phase-strip" id="phase-strip" aria-hidden="true"></div>
+      </div>
+      <table class="data-table">
+        <tbody>
+          <tr><td data-i18n="moon_next_new">Next new moon</td><td id="moon-next-new" class="val">—</td></tr>
+          <tr><td data-i18n="moon_next_full">Next full moon</td><td id="moon-next-full" class="val">—</td></tr>
+          <tr><td data-i18n="stat_distance">Distance</td><td id="moon-distance" class="val">—</td></tr>
+          <tr><td data-i18n="stat_moonrise">Next moonrise</td><td id="moon-rise" class="val">—</td></tr>
+          <tr><td data-i18n="stat_moonset">Next moonset</td><td id="moon-set" class="val">—</td></tr>
+        </tbody>
+      </table>
+    </section>
+<section class="card radiant-card" id="card-radiant" aria-labelledby="radiant-title">
+      <h2 id="radiant-title" data-i18n="rad_card">&#127776; Radiant sky</h2>
+      <div class="radiant-body">
+        <div class="radiant-sky-col">
+          <div class="radiant-sky-frame">
+            <canvas id="radiant-sky" class="radiant-sky" role="img" data-i18n-aria="rad_canvas" aria-label="Star field around the selected meteor shower's radiant"></canvas>
+            <button type="button" id="radiant-motion" class="radiant-motion" aria-pressed="false" data-i18n="rad_pause">Pause</button>
+          </div>
+          <p class="radiant-sketch" data-i18n="rad_sketch">A sketch of the radiant. Streaks follow the peak rate, not a count overhead.</p>
+        </div>
+        <div class="radiant-detail" id="radiant-detail">
+          <div class="radiant-chips">
+            <p class="radiant-name" id="radiant-name"></p>
+            <span class="radiant-status" id="radiant-status"></span>
+          </div>
+          <p class="radiant-line" id="radiant-when"></p>
+          <p class="radiant-line" id="radiant-peak"></p>
+          <p class="radiant-line" id="radiant-window"></p>
+          <p class="radiant-line" id="radiant-constellation"></p>
+          <p class="radiant-line" id="radiant-facts"></p>
+          <p class="radiant-line" id="radiant-parent"></p>
+          <p class="radiant-moon" id="radiant-moon"></p>
+          <p class="radiant-moon" id="radiant-peak-moon"></p>
+          <p class="radiant-tip" id="radiant-tip"></p>
+          <ul class="radiant-list" id="radiant-list" data-i18n-aria="rad_list_label" aria-label="Meteor showers"></ul>
+        </div>
+      </div>
+      <p class="radiant-note" id="radiant-empty" data-i18n="rad_empty">Shower data is not available right now.</p>
+      <p class="radiant-attr" data-i18n="rad_attr">Shower parameters from the IMO and the IAU Meteor Data Center. Moonlight from Orbitly.</p>
+    </section>
+<section class="card tides-card" id="card-tides" aria-labelledby="tides-title">
+      <h2 id="tides-title" data-i18n="card_tides">🌊 Earth–Moon Tides</h2>
+      <p class="tides-kicker" data-i18n="tides_kicker">Ocean tides</p>
+      <div class="tides-body">
+        <div class="tides-visor">
+          <div class="tides-stage">
+            <canvas id="tides-canvas" class="tides-canvas" role="img" data-i18n-aria="tides_canvas_idle" aria-label="Earth, Moon and tidal bulges"></canvas>
+          </div>
+          <div class="tides-controls">
+            <button type="button" id="tides-play" class="tides-btn" aria-pressed="false" data-i18n-aria="tides_play" aria-label="Play">
+              <span class="tides-btn-icon" id="tides-play-icon" aria-hidden="true">▶</span>
+              <span id="tides-play-label" data-i18n="tides_play">Play</span>
+            </button>
+            <input type="range" id="tides-scrub" class="tides-scrub" min="0" max="1000" step="1" value="0"
+                   data-i18n-aria="tides_scrub" aria-label="Time through the lunar month">
+            <button type="button" id="tides-now" class="tides-btn" data-i18n="tides_now">Now</button>
+          </div>
+          <p class="tides-when" id="tides-when"></p>
+          <p class="tides-status" id="tides-status" data-i18n="tides_waiting">Calculating the lunar month…</p>
+          <button type="button" id="tides-retry" class="tides-btn" data-i18n="tides_retry">Retry</button>
+        </div>
+        <div class="tides-panel">
+          <div class="tides-hero-readout">
+            <p class="tides-regime" id="tides-regime">—</p>
+            <p class="tides-index"><span data-i18n="tides_index">Tidal index</span> <b id="tides-index">—</b></p>
+          </div>
+          <div class="tides-place" id="tides-local">
+            <button type="button" class="tides-local-btn" id="tides-location">
+              <span data-i18n="tides_local_add">Set a location to see tides for that place.</span>
+            </button>
+            <div class="tides-place-panel" id="tides-place">
+              <h3 class="tides-place-title" id="tides-place-title"></h3>
+              <div class="tides-place-readout">
+                <p class="tides-place-state" id="tides-place-state">—</p>
+                <p class="tides-place-level" id="tides-place-level"></p>
+              </div>
+              <svg id="tides-place-curve" class="tides-place-curve" role="img" data-i18n-aria="tides_place_curve_idle" aria-label="Relative tide through the selected day"></svg>
+              <p class="tides-place-day" id="tides-place-day"></p>
+              <ol class="tides-place-times" id="tides-place-times"></ol>
+              <p class="tides-place-small" id="tides-place-small" data-i18n="tides_place_small">Semidiurnal range is small at this latitude. Times are still the equilibrium estimate.</p>
+              <p class="tides-place-note" data-i18n="tides_place_note" data-i18n-title="tides_place_note_tip" title="Astronomical equilibrium tide from the Moon's hour angle at this place. Not a tide-gauge reading. Bays and the seafloor shift the time in a harbour.">Equilibrium estimate for this longitude, not a harbour reading. Coasts and the seafloor can shift the time.</p>
+            </div>
+          </div>
+          <div class="tides-bar" id="tides-bar" role="img">
+            <span data-i18n="tides_align_quadrature">Quadrature</span>
+            <div class="tides-bar-track"><div class="tides-bar-marker" id="tides-bar-marker"></div></div>
+            <span data-i18n="tides_align_syzygy">Syzygy</span>
+          </div>
+          <dl class="tides-stats">
+            <div><dt data-i18n="tides_sidereal">Sidereal</dt><dd id="tides-sidereal">27.3 d</dd></div>
+            <div><dt data-i18n="tides_synodic">Synodic</dt><dd id="tides-synodic">29.5 d</dd></div>
+            <div><dt data-i18n="tides_next_spring">Next spring</dt><dd id="tides-next-spring">—</dd></div>
+            <div><dt data-i18n="tides_next_neap">Next neap</dt><dd id="tides-next-neap">—</dd></div>
+            <div><dt data-i18n="tides_distance">Lunar distance</dt><dd id="tides-distance">—</dd></div>
+            <div><dt data-i18n="tides_phase">Phase</dt><dd id="tides-phase">—</dd></div>
+          </dl>
+          <div class="tides-chart-wrap">
+            <svg id="tides-chart" class="tides-chart" role="img" data-i18n-aria="tides_chart" aria-label="Tide strength over one lunar month. Peaks are spring tides and troughs are neap tides."></svg>
+            <p class="tides-legend">
+              <span class="tides-legend-item"><span class="tides-swatch tides-swatch-spring" aria-hidden="true"></span><span data-i18n="tides_legend_spring">Spring peak</span></span>
+              <span class="tides-legend-item"><span class="tides-swatch tides-swatch-neap" aria-hidden="true"></span><span data-i18n="tides_legend_neap">Neap trough</span></span>
+            </p>
+          </div>
+          <p class="tides-explain" data-i18n="tides_explain">The Moon's gravity pulls Earth's oceans into two bulges, and the Sun adds a smaller one. Peaks on this curve are spring tides, the strongest, when the Moon and Sun line up. Troughs are neap tides, gentler, when they pull at right angles.</p>
+          <p class="tides-explain-more" data-i18n="tides_explain_more">One bulge faces the Moon and the other sits on the far side of Earth. Spring peaks come at new moon and full moon. Neap troughs come at the quarter moons. Save a location and a marker shows your longitude moving into and out of the bulges as Earth turns.</p>
+          <p class="card-note" data-i18n="tides_disclaimer" data-i18n-title="tides_disclaimer_tip" title="This is the open-ocean equilibrium tide from the Moon and Sun. Local coasts, bays and the shape of the seafloor move the time and height of the tide in a harbour.">Open-ocean pull only. Coasts and bays shift harbour times and heights.</p>
+        </div>
+      </div>
+    </section>
+<section class="card" id="card-tonight" aria-labelledby="tonight-title">
+      <h2 id="tonight-title" data-i18n="card_tonight">&#127769; Tonight</h2>
+      <p class="tonight-hint" data-i18n="tonight_hint">Planets and the Moon for the night ahead, calculated on this device.</p>
+      <div class="tonight-sky" id="tonight-sky">
+        <canvas id="tonight-canvas" class="tonight-canvas" tabindex="0" data-i18n-aria="tonight_sky_label" aria-label="Altitude through the night, calculated on this device. The marker is the current time."></canvas>
+        <div class="tonight-readout" id="tonight-readout">
+          <div class="tonight-readout-head">
+            <span class="tonight-clock" id="tonight-clock">—</span>
+            <span class="tonight-phase-chip" id="tonight-phase-chip" data-phase=""></span>
+            <span class="tonight-count" id="tonight-count"></span>
+            <span class="tonight-kp" id="tonight-kp"></span>
+            <button type="button" class="tonight-now" id="tonight-now" data-i18n="tonight_now" aria-pressed="true">Now</button>
+          </div>
+          <div class="tonight-chips" id="tonight-chips"></div>
+        </div>
+      </div>
+      <ul class="tonight-list" id="tonight-planets"></ul>
+      <button type="button" class="tonight-more" id="tonight-more" aria-expanded="false" aria-controls="tonight-extra">
+        <span data-i18n="tonight_more">More</span>
+      </button>
+      <ul class="tonight-list" id="tonight-extra"></ul>
+      <div class="tonight-moon" id="tonight-moon"></div>
+      <p class="tonight-tz card-note" id="tonight-tz" data-i18n="tonight_tz">Times follow this device's clock. The saved longitude is in another time zone.</p>
+      <div class="tonight-prompt" id="tonight-prompt">
+        <p data-i18n="tonight_prompt">Add a location to see altitude, moonrise and moonset.</p>
+        <button type="button" class="location-btn location-btn-wide" id="tonight-location">
+          <span data-i18n="loc_use">Use my location</span>
+        </button>
+      </div>
+    </section>
+<section class="card" id="card-solar">
+      <h2 data-i18n="card_solar">&#9728;&#65039; Solar System in Motion</h2>
+      <div class="orrery" id="orrery">
+        <div class="orrery-stage">
+          <canvas id="orrery-canvas" class="orrery-canvas" tabindex="0" data-i18n-aria="orrery_canvas" aria-label="Solar System in motion"></canvas>
+          <p class="orrery-hint" data-i18n="orrery_drag">Drag to rotate</p>
+        </div>
+        <div class="orrery-controls">
+          <button type="button" class="orrery-btn orrery-play" id="orrery-play" data-i18n="orrery_play" data-i18n-aria="orrery_play" aria-pressed="false" aria-label="Play">Play</button>
+          <div class="orrery-cluster" role="group" data-i18n-aria="orrery_speed" aria-label="Playback speed">
+            <button type="button" class="orrery-btn" data-speed="day" data-i18n="orrery_day">1 day/s</button>
+            <button type="button" class="orrery-btn" data-speed="week" data-i18n="orrery_week" aria-pressed="true">1 week/s</button>
+            <button type="button" class="orrery-btn" data-speed="month" data-i18n="orrery_month">1 month/s</button>
+          </div>
+          <label class="orrery-scrub">
+            <span id="orrery-date" class="orrery-date">—</span>
+            <input type="range" id="orrery-range" data-i18n-aria="orrery_scrub" aria-label="Date" min="0" max="1" value="0" step="1">
+          </label>
+          <button type="button" class="orrery-btn orrery-today" id="orrery-today" data-i18n="orrery_today">Today</button>
+          <div class="orrery-cluster" role="group" data-i18n-aria="orrery_scale" aria-label="Scale">
+            <button type="button" class="orrery-btn" data-scale="inner" data-i18n="orrery_inner">Inner planets</button>
+            <button type="button" class="orrery-btn" data-scale="full" data-i18n="orrery_full" aria-pressed="true">Full system</button>
+          </div>
+          <div class="orrery-cluster" role="group" data-i18n-aria="orrery_view" aria-label="View">
+            <button type="button" class="orrery-btn" data-view="angled" data-i18n="orrery_angled" aria-pressed="true">3D angled</button>
+            <button type="button" class="orrery-btn" data-view="top" data-i18n="orrery_top">Top-down</button>
+          </div>
+        </div>
+        <div class="orrery-planets" id="orrery-planets" role="listbox" data-i18n-aria="orrery_planets" aria-label="Planets"></div>
+        <div class="orrery-hud" id="orrery-hud">
+          <p class="orrery-hud-name" id="orrery-hud-name"></p>
+          <p class="orrery-hud-note" id="orrery-hud-note"></p>
+          <dl class="orrery-hud-grid">
+            <div><dt data-i18n="orrery_from_sun">From the Sun</dt><dd id="orrery-hud-sun"></dd></div>
+            <div><dt data-i18n="orrery_from_earth">From Earth</dt><dd id="orrery-hud-earth"></dd></div>
+            <div><dt data-i18n="orrery_period">Orbital period</dt><dd id="orrery-hud-period"></dd></div>
+            <div><dt data-i18n="orrery_speed_label">Orbital speed</dt><dd id="orrery-hud-speed"></dd></div>
+            <div><dt data-i18n="orrery_constellation">Constellation</dt><dd id="orrery-hud-const"></dd></div>
+            <div><dt data-i18n="orrery_elongation">Elongation</dt><dd id="orrery-hud-elong"></dd></div>
+            <div class="orrery-hud-wide"><dt data-i18n="orrery_visibility">Visibility</dt><dd id="orrery-hud-vis"></dd></div>
+          </dl>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th data-i18n="col_sun_from">Sun &#8594;</th>
+            <th class="val" data-i18n="col_distance">Distance</th>
+            <th class="val" data-i18n="col_light">Light Travel</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td data-i18n="planet_mercury">Mercury</td>  <td id="dist-mercury"  class="val">—</td>  <td id="light-mercury" class="val">—</td></tr>
+          <tr><td data-i18n="planet_venus">Venus</td>    <td id="dist-venus"    class="val">—</td>  <td id="light-venus"   class="val">—</td></tr>
+          <tr><td data-i18n="planet_earth">Earth</td>    <td id="dist-sun"      class="val">—</td>  <td id="light-sun"     class="val">—</td></tr>
+          <tr><td data-i18n="planet_mars">Mars</td>     <td id="dist-mars"     class="val">—</td>  <td id="light-mars"    class="val">—</td></tr>
+          <tr><td data-i18n="planet_jupiter">Jupiter</td>  <td id="dist-jupiter"  class="val">—</td>  <td id="light-jupiter" class="val">—</td></tr>
+          <tr><td data-i18n="planet_saturn">Saturn</td>   <td id="dist-saturn"   class="val">—</td>  <td id="light-saturn"  class="val">—</td></tr>
+          <tr><td data-i18n="planet_uranus">Uranus</td>   <td id="dist-uranus"   class="val">—</td>  <td id="light-uranus"  class="val">—</td></tr>
+          <tr><td data-i18n="planet_neptune">Neptune</td>  <td id="dist-neptune"  class="val">—</td>  <td id="light-neptune" class="val">—</td></tr>
+          <tr><td data-i18n="planet_pluto">Pluto</td>    <td id="dist-pluto"    class="val">—</td>  <td id="light-pluto"   class="val">—</td></tr>
+        </tbody>
+      </table>
+    </section>
+<section class="card swx-card" id="swx">
+        <div class="swx" id="space-weather">
+          <div class="swx-head">
+            <span class="stat-label" data-i18n="swx_title">Aurora &amp; space weather</span>
+            <span id="swx-updated" class="swx-updated"></span>
+          </div>
+          <div class="swx-kp">
+            <span id="earth-aurora" class="val">—</span>
+            <span id="swx-g" class="swx-g" data-i18n-title="swx_outlook" title="Geomagnetic scale now and the next three days"></span>
+          </div>
+          <div class="swx-bars" id="swx-bars" role="img" aria-label="Three-hourly Kp, observed and forecast."></div>
+          <div class="swx-axis" aria-hidden="true">
+            <span data-i18n="swx_observed">Observed</span>
+            <span data-i18n="swx_forecast">Forecast</span>
+          </div>
+          <div class="swx-wind" id="swx-wind">
+            <span><span data-i18n="swx_bz">Bz</span> <b id="swx-bz">—</b></span>
+            <span><span data-i18n="swx_speed">Speed</span> <b id="swx-speed">—</b></span>
+            <span><span data-i18n="swx_density">Density</span> <b id="swx-density">—</b></span>
+            <span id="swx-wind-note" class="swx-wind-note"></span>
+          </div>
+          <p id="swx-chance" class="swx-chance"></p>
+          <p class="swx-attr" data-i18n="swx_attribution">Space weather data by NOAA SWPC</p>
+        </div>
+      </section>
+<section class="card sol-card" id="solar-activity">
+        <div class="sol-head">
+          <span class="stat-label" data-i18n="sol_title">Solar activity</span>
+          <span id="sol-updated" class="sol-updated"></span>
+        </div>
+        <div class="sol-classes">
+          <p class="sol-now">
+            <span class="sol-kicker" data-i18n="sol_current">Current</span>
+            <span id="sol-current" class="sol-badge" data-scale="">—</span>
+          </p>
+          <span id="sol-peak" class="sol-peak"></span>
+        </div>
+        <svg id="sol-spark" class="sol-spark" role="img" aria-hidden="true"></svg>
+        <p id="sol-sunspots" class="sol-sunspots"></p>
+        <p id="sol-cme" class="sol-cme">
+          <span class="sol-cme-kicker" data-i18n="sol_cme">CME en route</span>
+          <span id="sol-cme-when"></span>
+        </p>
+        <p id="sol-attr" class="sol-attr"></p>
+      </section>
+<section class="card near-card" id="card-near">
+      <h2 data-i18n="card_near">&#128752;&#65039; Near Earth</h2>
+      <div class="neo" id="neo">
+        <div class="neo-stage">
+          <canvas id="neo-canvas" class="neo-canvas" tabindex="0" data-i18n-aria="neo_canvas" aria-label="Earth and the orbits of stations and satellite shells"></canvas>
+          <p class="neo-hint" data-i18n="neo_hint">Drag to look around. Scroll or pinch to zoom.</p>
+        </div>
+        <div class="neo-readout" id="neo-readout">
+          <p class="neo-name" id="neo-name"></p>
+          <p class="neo-note" id="neo-note" data-i18n="neo_overview">Orbits are spread out so low Earth orbit stays readable. Altitudes are the real ones.</p>
+          <dl class="neo-facts" id="neo-facts">
+            <div>
+              <dt data-i18n="neo_altitude">Altitude</dt>
+              <dd id="neo-alt">—</dd>
+            </div>
+            <div>
+              <dt data-i18n="neo_inclination">Inclination</dt>
+              <dd id="neo-inc">—</dd>
+            </div>
+            <div id="neo-speed-wrap">
+              <dt data-i18n="neo_speed">Speed</dt>
+              <dd id="neo-speed">—</dd>
+            </div>
+            <div id="neo-count-wrap">
+              <dt data-i18n="near_satellites">Satellites</dt>
+              <dd id="neo-count">—</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="neo-controls">
+          <button type="button" class="neo-btn" id="neo-play" aria-pressed="true" data-i18n="neo_pause">Pause</button>
+          <button type="button" class="neo-btn is-on" id="neo-shells" aria-pressed="true" data-i18n="neo_shells">Shells</button>
+          <button type="button" class="neo-btn" id="neo-reset" data-i18n="neo_reset">Reset view</button>
+        </div>
+      </div>
+      <table class="data-table section-table">
+        <thead><tr><th data-i18n="near_stations">Stations &amp; telescopes</th><th class="val" data-i18n="near_altitude">Altitude</th></tr></thead>
+        <tbody>
+          <tr data-neo="iss"><td><button type="button" class="neo-name-btn" data-neo="iss" aria-pressed="false"><span class="neo-swatch" data-neo-swatch="iss" aria-hidden="true"></span><span data-i18n="sat_iss">ISS</span></button></td><td id="leo-iss" class="val">—</td></tr>
+          <tr data-neo="tiangong"><td><button type="button" class="neo-name-btn" data-neo="tiangong" aria-pressed="false"><span class="neo-swatch" data-neo-swatch="tiangong" aria-hidden="true"></span><span data-i18n="sat_tiangong">Tiangong</span></button></td><td id="leo-tiangong" class="val">—</td></tr>
+          <tr data-neo="hubble"><td><button type="button" class="neo-name-btn" data-neo="hubble" aria-pressed="false"><span class="neo-swatch" data-neo-swatch="hubble" aria-hidden="true"></span><span data-i18n="sat_hubble">Hubble</span></button></td><td id="leo-hubble" class="val">—</td></tr>
+        </tbody>
+      </table>
+      <table class="data-table section-table">
+        <thead><tr><th data-i18n="near_constellations">Constellations</th><th class="val" data-i18n="near_satellites">Satellites</th></tr></thead>
+        <tbody>
+          <tr data-neo="starlink"><td><button type="button" class="neo-name-btn" data-neo="starlink" aria-pressed="false"><span class="neo-swatch" data-neo-swatch="starlink" aria-hidden="true"></span><span data-i18n="neo_starlink">Starlink</span></button></td><td id="leo-starlink" class="val">—</td></tr>
+          <tr data-neo="kuiper"><td><button type="button" class="neo-name-btn" data-neo="kuiper" aria-pressed="false"><span class="neo-swatch" data-neo-swatch="kuiper" aria-hidden="true"></span><span data-i18n="leo_kuiper">Amazon Kuiper</span></button></td><td id="leo-kuiper" class="val">—</td></tr>
+          <tr id="leo-total-row"><td data-i18n="leo_total">Total in orbit</td><td id="leo-total" class="val">—</td></tr>
+        </tbody>
+      </table>
+      <table class="data-table section-table">
+        <thead><tr><th data-i18n="near_people">People in space</th><th class="val" id="leo-people-total">—</th></tr></thead>
+        <tbody id="craft-tbody"></tbody>
+      </table>
+      <p class="card-note" id="iss-crew-note"></p>
+      <p class="next-crew" id="next-crew">
+        <span class="next-crew-kicker" data-i18n="launch_next_crew">Next crewed flight</span>
+        <span id="next-crew-text"></span>
+      </p>
+    </section>
+<section class="card" id="card-passes" aria-labelledby="passes-title">
+      <h2 id="passes-title" data-i18n="card_passes">&#128752;&#65039; Overhead</h2>
+      <p class="passes-calculated" data-i18n="passes_calculated">Positions are calculated from the latest orbital elements.</p>
+      <div class="passes-body">
+        <div class="passes-map-col">
+          <div class="dome" id="sky-dome">
+            <div class="dome-frame">
+              <canvas id="dome-canvas" class="dome-canvas" tabindex="0" data-i18n-aria="dome_canvas" aria-label="Compass view of the sky, north up. Rings mark 30°, 60° and the horizon."></canvas>
+            </div>
+            <div class="dome-readout" id="dome-readout">
+              <div class="dome-readout-head">
+                <span class="dome-readout-name" id="dome-name">—</span>
+                <span class="dome-readout-count" id="dome-count"></span>
+              </div>
+              <p class="dome-readout-meta" id="dome-meta"></p>
+              <div class="dome-progress" id="dome-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="0% of this pass">
+                <span class="dome-progress-fill" id="dome-progress-fill"></span>
+              </div>
+            </div>
+          </div>
+          <div class="sky-map-wrap">
+            <svg id="sky-map" class="sky-map" viewBox="0 0 360 180" role="img" data-i18n-aria="passes_map_label" aria-label="Ground tracks of ISS, Tiangong and Hubble, calculated from the latest orbital elements."></svg>
+          </div>
+          <ul class="passes-legend" id="passes-legend">
+            <li data-craft="iss"><span class="passes-swatch" aria-hidden="true"></span><span data-i18n="sat_iss">ISS</span></li>
+            <li data-craft="tiangong"><span class="passes-swatch" aria-hidden="true"></span><span data-i18n="sat_tiangong">Tiangong</span></li>
+            <li data-craft="hubble"><span class="passes-swatch" aria-hidden="true"></span><span data-i18n="sat_hubble">Hubble</span></li>
+            <li data-craft="you" id="passes-you"><span class="passes-swatch" aria-hidden="true"></span><span data-i18n="passes_you">You</span></li>
+          </ul>
+          <ul class="passes-warnings" id="passes-warnings"></ul>
+        </div>
+        <div class="passes-list-col">
+          <p class="passes-working" id="passes-working" data-i18n="passes_working">Calculating passes…</p>
+          <ul class="passes-list" id="passes-list" data-i18n-aria="passes_list_label" aria-label="Upcoming passes"></ul>
+          <p class="passes-empty" id="passes-empty" data-i18n="passes_empty">No passes above 10° in the next 48 hours.</p>
+          <div class="tonight-prompt" id="passes-prompt">
+            <p data-i18n="passes_prompt">Add a location to see upcoming passes.</p>
+            <button type="button" class="location-btn location-btn-wide" id="passes-location">
+              <span data-i18n="loc_use">Use my location</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="card-note" data-i18n="passes_attribution">Orbital elements by CelesTrak</p>
+    </section>
+<section class="card" id="card-asteroids">
+      <h2 data-i18n="card_asteroids">&#129704; Close approaches</h2>
+      <div class="encounter" id="encounter">
+        <div class="encounter-stage">
+          <canvas id="encounter-canvas" class="encounter-canvas" tabindex="0" data-i18n-aria="enc_canvas" aria-label="Earth–Moon near encounter"></canvas>
+          <p class="encounter-hint" data-i18n="enc_hint">Drag to look around. Scroll or pinch to zoom.</p>
+        </div>
+        <div class="encounter-readout">
+          <p class="encounter-name" id="encounter-name"></p>
+          <p class="encounter-schematic" data-i18n="enc_schematic">Schematic flyby at the published miss distance.</p>
+          <dl class="encounter-facts">
+            <div>
+              <dt data-i18n="enc_when">Close approach</dt>
+              <dd id="encounter-when"></dd>
+            </div>
+            <div>
+              <dt data-i18n="enc_miss">Miss distance</dt>
+              <dd id="encounter-miss"></dd>
+            </div>
+            <div>
+              <dt data-i18n="enc_speed">Relative speed</dt>
+              <dd id="encounter-speed"></dd>
+            </div>
+            <div>
+              <dt data-i18n="enc_size">Estimated diameter</dt>
+              <dd id="encounter-size"></dd>
+            </div>
+            <div>
+              <dt data-i18n="enc_passage">Passage</dt>
+              <dd id="encounter-passage"></dd>
+            </div>
+          </dl>
+        </div>
+        <div class="encounter-controls">
+          <div class="encounter-cluster">
+            <button type="button" class="encounter-btn" id="encounter-prev" data-i18n="enc_prev">Previous</button>
+            <button type="button" class="encounter-btn encounter-play" id="encounter-play" aria-pressed="true">Pause</button>
+            <button type="button" class="encounter-btn" id="encounter-next" data-i18n="enc_next">Next</button>
+          </div>
+          <p class="encounter-index" id="encounter-index" aria-live="polite">1 / 1</p>
+          <div class="encounter-progress" aria-hidden="true"><span class="encounter-progress-fill" id="encounter-progress-fill"></span></div>
+        </div>
+      </div>
+      <ul class="small-body-list" id="asteroid-list" data-i18n-aria="ast_list_label" aria-label="Close approaches"></ul>
+      <p class="small-body-note" data-i18n="ast_note">Distances are predictions from current orbits.</p>
+      <div class="small-body-foot">
+        <p id="asteroid-updated" class="small-body-updated"></p>
+        <p class="small-body-attr" data-i18n="ast_attribution">Close-approach data by NASA/JPL CNEOS</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
