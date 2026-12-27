@@ -11,21 +11,32 @@ and the **Orbitly Mission watch face**.
 
 | Card | Contents |
 |---|---|
-| 🌙 **Moon Phase** | Illumination %, phase name, an animated moon with a live terminator and twinkling stars (or the original ASCII art), progress through the lunar cycle with a phase strip, the exact dates of the next new and full moon, Earth–Moon distance, next moonrise and moonset (local time) |
-| ☀️ **Solar System** | Mercury → Pluto distance from the Sun with light travel time |
-| 🌍 **Earth** | Orbital speed, daylight hours, sunrise/sunset (UTC), axial tilt, NOAA aurora Kp index (shown in red during a storm) |
-| 🛰️ **Near Earth** | ISS / Tiangong / Hubble altitudes from live TLEs, Starlink and Kuiper counts, total objects in orbit, people on each spacecraft (★ = aboard the ISS) |
+| 🌙 **Moon Phase** | Illumination %, phase name, an animated moon with a live terminator and twinkling stars (or the original ASCII art), progress through the lunar cycle with a phase strip, the exact dates of the next new and full moon, Earth–Moon distance, next moonrise and moonset (local time), and supermoon / perigee / apogee badges |
+| 🌠 **Radiant sky** | Active and upcoming meteor showers, peak rate, radiant sketch with guide stars, and moonlight rating |
+| 🌊 **Earth–Moon Tides** | Equilibrium tide for the lunar month, play and scrubber, spring and neap dates, and local high/low estimates for the saved location |
+| 🌙 **Tonight** | Planets and the Moon for the night ahead, with altitude and compass direction |
+| ☀️ **Solar System in Motion** | Orrery plus Mercury → Pluto distance from the Sun with light travel time |
+| 🌍 **Earth** | Orbital speed, daylight hours, sunrise/sunset (UTC), axial tilt |
+| **Aurora & space weather** | Kp, G-scale, observed and forecast bars, solar-wind Bz, speed and density |
+| **Solar activity** | GOES X-ray flare class, 24-hour peak, sparkline and sunspot number |
+| 🛰️ **Near Earth** | ISS / Tiangong / Hubble altitudes from live TLEs, Starlink and Kuiper counts, total objects in orbit, people on each spacecraft (★ = aboard the ISS), next crewed flight |
+| 🛰️ **Overhead** | Ground tracks of ISS, Tiangong and Hubble, and passes above 10° in the next 48 hours |
 | 🚀 **Deep Space** | James Webb (live from JPL Horizons), Voyager 1 & 2 and New Horizons, as distances from Earth |
 | 📅 **Upcoming Events** | Solstices, perihelion and aphelion, sorted by days remaining |
-| 🌠 **Meteor Showers & Eclipses** | Next meteor shower peaks (with Moon interference) and solar/lunar eclipses to 2030 |
-| 📊 **Historical Data** | Chart of any of the 35 stored metrics over 7 days to all time, CSV export, *Populate past* backfill, reset |
+| 🌠 **Meteor Showers & Eclipses** | Next meteor shower peaks (with Moon interference, radiant and viewing hint) and solar/lunar eclipses to 2030 |
+| 🚀 **Upcoming launches** | Launch Library 2 list from The Space Devs |
+| 🪨 **Close approaches** | NASA/JPL CNEOS approaches still ahead, in lunar distances |
+| ☄ **Bright comets** | Upcoming COBS comets at magnitude 10 or brighter |
+| 📊 **Historical Data** | Chart of stored metrics including tidal index, CSV export, *Populate past* backfill, reset |
 
 Other features:
 
-- **Units**: AU, km or miles (the toolbar button) for Solar System and Deep Space distances.
+- **Banner menu**: the web dashboard's hamburger opens theme chips, night mode, units, dashboard layout (reorder, hide, reset), notifications and support links.
+- **Units**: AU, km or miles for Solar System and Deep Space distances.
   Near-Earth values (the Moon, orbit altitudes, James Webb) are always in km or miles, never AU.
-- **Themes** (menu → *Theme*): Material You, or one of the web dashboard's ten palettes (Classic,
+- **Themes**: Material You, or one of the web dashboard's ten palettes (Classic,
   Light, Monochrome, Mission Blue, Sky, Neon, Daylight, Indigo, Copper, Gold). Night mode overrides them.
+- **Card order**: long-press a card to drag it, or use the layout list in the menu. Saved on this device.
 - **Refresh**: pull down on the dashboard or tap ⟳. Calculated values update every minute.
   Live feeds are cached (Kp for 15 minutes, James Webb for 1 hour, LEO and crew for 6 hours).
 - **Background refresh**: a WorkManager job runs about every 6 hours when online.
@@ -45,7 +56,8 @@ Other features:
   when the app or the background job refreshes.
 
   ![Moon phase and Sky tonight widgets](docs/widgets.png)
-- Phones and tablets: cards reflow into columns on wide screens. Uses Material You colours on Android 12 and later.
+- Phones, tablets and foldables: cards reflow into columns on wide screens, including cover and inner Fold sizes. Uses Material You colours on Android 12 and later.
+- Footer links the Snap desktop app and the Home Assistant HACS integration.
 
 Requires Android 8.0 (API 26) or later.
 

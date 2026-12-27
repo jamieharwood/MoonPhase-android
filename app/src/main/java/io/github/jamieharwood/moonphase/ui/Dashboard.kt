@@ -2,6 +2,7 @@ package io.github.jamieharwood.moonphase.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.material3.AssistChip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import io.github.jamieharwood.moonphase.data.CardLayout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -101,11 +107,22 @@ fun Dashboard(
     onExport: () -> Unit,
     pro: Boolean,
     onUnlock: () -> Unit,
+    onReorder: (List<String>) -> Unit = {},
 ) {
     val s = state.snapshot
     val u = state.settings.units
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    val minCard = when {
+        widthDp >= 1000 -> 300.dp
+        widthDp >= 700 -> 320.dp
+        else -> 340.dp
+    }
+    val visible = state.settings.cardOrder.filter { it !in state.settings.hiddenCards }
+    val grid = rememberLazyStaggeredGridState()
+    var dragId by remember { mutableStateOf<String?>(null) }
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(340.dp),
+        columns = StaggeredGridCells.Adaptive(minCard),
+        state = grid,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 12.dp, end = 12.dp,
@@ -115,27 +132,77 @@ fun Dashboard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalItemSpacing = 12.dp,
     ) {
-        item { MoonCard(s, u, state.settings.asciiMoon, onToggleAscii) }
-        item { SolarCard(s, u) }
-        item { EarthCard(s, u) }
-        item { NearEarthCard(s, u, state.refreshing) }
-        item { DeepSpaceCard(s, u) }
-        item { EventsCard(s) }
-        item {
-            if (pro) SkyCalendarCard(s)
-            else LockedCard(stringResource(R.string.card_sky_calendar), stringResource(R.string.pro_calendar_teaser), onUnlock)
-        }
-        if (state.settings.historyEnabled) {
-            item(span = StaggeredGridItemSpan.FullLine) {
-                if (pro) HistoryCard(state, onMetric, onRange, onExport)
-                else LockedCard(stringResource(R.string.card_history), stringResource(R.string.pro_history_teaser), onUnlock)
+        visible.forEach { id ->
+            val span = if (id == "history") StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
+            item(key = id, span = span) {
+                Column(
+                    Modifier.pointerInput(id, state.settings.cardOrder) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { dragId = id },
+                            onDragEnd = { dragId = null },
+                            onDragCancel = { dragId = null },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val info = grid.layoutInfo.visibleItemsInfo
+                                val hit = info.minByOrNull { item ->
+                                    val cy = item.offset.y + item.size.height / 2f
+                                    kotlin.math.abs(cy - change.position.y)
+                                }
+                                val target = hit?.key as? String
+                                if (target != null && target != id) {
+                                    onReorder(CardLayout.dropBefore(state.settings.cardOrder, id, target))
+                                }
+                            },
+                        )
+                    },
+                ) {
+                    CardBody(id, state, s, u, onToggleAscii, onMetric, onRange, onExport, pro, onUnlock)
+                }
             }
         }
+        item(span = StaggeredGridItemSpan.FullLine) { DashboardFooter() }
     }
 }
 
 @Composable
-private fun DashCard(title: String, action: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+private fun CardBody(
+    id: String,
+    state: UiState,
+    s: Snapshot,
+    u: Units,
+    onToggleAscii: () -> Unit,
+    onMetric: (Int) -> Unit,
+    onRange: (Int) -> Unit,
+    onExport: () -> Unit,
+    pro: Boolean,
+    onUnlock: () -> Unit,
+) {
+    when (id) {
+        "moon" -> MoonCard(s, u, state.settings.asciiMoon, onToggleAscii)
+        "radiant" -> RadiantCard(s)
+        "tides" -> TidesCard(s, u)
+        "tonight" -> TonightCard(s)
+        "solar" -> OrreryBlock(s, u)
+        "earth" -> EarthCard(s, u)
+        "swx" -> SpaceWeatherCard(s, state.sky)
+        "solar-activity" -> SolarActivityCard(state.sky)
+        "near" -> NearEarthCard(s, u, state.refreshing, state.sky)
+        "passes" -> PassesCard(s, state.sky)
+        "deep" -> DeepSpaceCard(s, u)
+        "events" -> EventsCard(s)
+        "sky" -> if (pro) SkyCalendarCard(s) else LockedCard(stringResource(R.string.card_sky_calendar), stringResource(R.string.pro_calendar_teaser), onUnlock)
+        "launches" -> LaunchesCard(state.sky)
+        "asteroids" -> AsteroidsCard(state.sky)
+        "comets" -> CometsCard(state.sky)
+        "history" -> if (!state.settings.historyEnabled) Spacer(Modifier.height(0.dp))
+        else if (pro) HistoryCard(state, onMetric, onRange, onExport)
+        else LockedCard(stringResource(R.string.card_history), stringResource(R.string.pro_history_teaser), onUnlock)
+        else -> Spacer(Modifier.height(0.dp))
+    }
+}
+
+@Composable
+internal fun DashCard(title: String, action: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Card(
         Modifier.fillMaxWidth(),
@@ -155,7 +222,7 @@ private fun DashCard(title: String, action: (@Composable () -> Unit)? = null, co
 }
 
 @Composable
-private fun KV(key: String, value: String, extra: String? = null, header: Boolean = false, highlight: Boolean = false) {
+internal fun KV(key: String, value: String, extra: String? = null, header: Boolean = false, highlight: Boolean = false) {
     val keyStyle = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium
     Row(Modifier.fillMaxWidth()) {
         Text(key, style = keyStyle, modifier = Modifier.weight(1f),
@@ -211,6 +278,14 @@ private fun MoonCard(s: Snapshot, u: Units, ascii: Boolean, onToggle: () -> Unit
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(Loc.phaseName(ctx, s.moonPhaseName), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
             color = moon, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        val badges = moonBadges(s)
+        if (badges.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                badges.forEach { id ->
+                    AssistChip(onClick = {}, label = { Text(stringResource(id)) }, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+            }
+        }
         Spacer(Modifier.height(4.dp))
         KV(stringResource(R.string.moon_lunar_cycle),
             stringResource(R.string.moon_cycle_day, s.moonAgeDays, "%.1f".format(Astro.SYNODIC_MONTH)))
@@ -294,7 +369,7 @@ private fun EarthCard(s: Snapshot, u: Units) = DashCard(stringResource(R.string.
 
 /** Stations and telescopes, satellite constellations and the people in space. */
 @Composable
-private fun NearEarthCard(s: Snapshot, u: Units, loading: Boolean) = DashCard(stringResource(R.string.card_near)) {
+private fun NearEarthCard(s: Snapshot, u: Units, loading: Boolean, sky: io.github.jamieharwood.moonphase.data.SkyFeeds.SkyLive) = DashCard(stringResource(R.string.card_near)) {
     val l = s.live
     KV(stringResource(R.string.near_stations), stringResource(R.string.near_altitude), header = true)
     KV("ISS", distKm(l.issAltitudeKm, u))
@@ -315,6 +390,10 @@ private fun NearEarthCard(s: Snapshot, u: Units, loading: Boolean) = DashCard(st
     if (l.issCrew > 0) {
         Text(pluralStringResource(R.plurals.near_iss_note, l.issCrew, l.issCrew), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    sky.nextCrewed?.let {
+        Text(stringResource(R.string.launch_next_crew), style = MaterialTheme.typography.labelSmall)
+        Text("${it.name} · ${it.net.take(16).replace('T', ' ')}", style = MaterialTheme.typography.bodyMedium)
     }
     if (loading) Text(stringResource(R.string.fetching_live), style = MaterialTheme.typography.labelSmall)
 }
@@ -350,6 +429,20 @@ private fun SkyCalendarCard(s: Snapshot) = DashCard(stringResource(R.string.card
         Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             KV("${e.icon} ${Loc.eventName(ctx, e)}", "${e.date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy"))} · ${Loc.daysText(ctx, e.daysFrom(today))}")
             Text(Loc.eventDetail(ctx, e), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            e.radiantConstellation?.let {
+                Text(stringResource(R.string.sky_radiant, it.replace('_', ' ')), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            e.bestViewingHint?.let { hint ->
+                val res = when (hint) {
+                    "pre_dawn" -> R.string.sky_hint_pre_dawn
+                    "after_midnight" -> R.string.sky_hint_after_midnight
+                    "evening" -> R.string.sky_hint_evening
+                    "all_night" -> R.string.sky_hint_all_night
+                    "pre_dawn_south" -> R.string.sky_hint_pre_dawn_south
+                    else -> null
+                }
+                if (res != null) Text(stringResource(res), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -369,6 +462,41 @@ private fun HistoryCard(state: UiState, onMetric: (Int) -> Unit, onRange: (Int) 
         Text(stringResource(R.string.history_points, state.points.size, state.stored),
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+
+@Composable
+private fun moonBadges(s: Snapshot): List<Int> {
+    val km = s.moonDistanceKm
+    if (km <= 0) return emptyList()
+    val full = s.moonPhaseName.equals("Full Moon", ignoreCase = true)
+    val nearPerigee = km <= 370_400
+    val nearApogee = km >= 404_000
+    return buildList {
+        if (full && nearPerigee) add(R.string.moon_badge_supermoon)
+        if (nearPerigee) add(R.string.moon_badge_perigee)
+        else if (nearApogee) add(R.string.moon_badge_apogee)
+    }
+}
+
+fun cardTitle(id: String): Int = when (id) {
+    "moon" -> R.string.card_moon
+    "radiant" -> R.string.rad_card
+    "tides" -> R.string.card_tides
+    "tonight" -> R.string.card_tonight
+    "solar" -> R.string.card_solar_motion
+    "earth" -> R.string.card_earth
+    "swx" -> R.string.swx_title
+    "solar-activity" -> R.string.sol_title
+    "near" -> R.string.card_near
+    "passes" -> R.string.card_passes
+    "deep" -> R.string.card_deep
+    "events" -> R.string.card_events
+    "sky" -> R.string.card_sky_calendar
+    "launches" -> R.string.card_launches
+    "asteroids" -> R.string.card_asteroids
+    "comets" -> R.string.card_comets
+    "history" -> R.string.card_history
+    else -> R.string.app_name
+}
 
 @Composable
 fun Picker(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {

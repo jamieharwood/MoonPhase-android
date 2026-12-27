@@ -17,6 +17,10 @@ data class SkyEvent(
     val key: String = "",
     val zhr: Int = 0,
     val moonLit: Int = 0,
+    val radiantConstellation: String? = null,
+    val radiantRaHours: Double? = null,
+    val radiantDecDeg: Double? = null,
+    val bestViewingHint: String? = null,
 ) {
     val icon get() = when (kind) {
         SkyEventKind.METEOR_SHOWER -> "🌠"
@@ -32,21 +36,24 @@ data class SkyEvent(
  * Pure Kotlin so it can be unit-tested on the JVM.
  */
 object SkyEvents {
-    private class Shower(val id: String, val name: String, val month: Int, val day: Int, val zhr: Int)
+    private class Shower(
+        val id: String, val name: String, val month: Int, val day: Int, val zhr: Int,
+        val constellation: String, val raDeg: Double, val decDeg: Double, val hint: String,
+    )
 
     private val SHOWERS = listOf(
-        Shower("quadrantids", "Quadrantids", 1, 3, 110),
-        Shower("lyrids", "Lyrids", 4, 22, 18),
-        Shower("eta_aquariids", "Eta Aquariids", 5, 6, 50),
-        Shower("delta_aquariids", "Southern Delta Aquariids", 7, 30, 25),
-        Shower("perseids", "Perseids", 8, 12, 100),
-        Shower("draconids", "Draconids", 10, 8, 10),
-        Shower("orionids", "Orionids", 10, 21, 20),
-        Shower("s_taurids", "Southern Taurids", 11, 5, 5),
-        Shower("n_taurids", "Northern Taurids", 11, 12, 5),
-        Shower("leonids", "Leonids", 11, 17, 15),
-        Shower("geminids", "Geminids", 12, 14, 150),
-        Shower("ursids", "Ursids", 12, 22, 10),
+        Shower("quadrantids", "Quadrantids", 1, 3, 110, "bootes", 230.0, 49.0, "pre_dawn"),
+        Shower("lyrids", "Lyrids", 4, 22, 18, "lyra", 271.0, 34.0, "after_midnight"),
+        Shower("eta_aquariids", "Eta Aquariids", 5, 6, 50, "aquarius", 338.0, -1.0, "pre_dawn_south"),
+        Shower("delta_aquariids", "Southern Delta Aquariids", 7, 30, 25, "aquarius", 340.0, -16.0, "pre_dawn_south"),
+        Shower("perseids", "Perseids", 8, 12, 100, "perseus", 48.0, 58.0, "after_midnight"),
+        Shower("draconids", "Draconids", 10, 8, 10, "draco", 262.0, 54.0, "evening"),
+        Shower("orionids", "Orionids", 10, 21, 20, "orion", 95.0, 16.0, "after_midnight"),
+        Shower("s_taurids", "Southern Taurids", 11, 5, 5, "taurus", 52.0, 15.0, "all_night"),
+        Shower("n_taurids", "Northern Taurids", 11, 12, 5, "taurus", 58.0, 22.0, "all_night"),
+        Shower("leonids", "Leonids", 11, 17, 15, "leo", 152.0, 22.0, "pre_dawn"),
+        Shower("geminids", "Geminids", 12, 14, 150, "gemini", 112.0, 33.0, "all_night"),
+        Shower("ursids", "Ursids", 12, 22, 10, "ursa_minor", 217.0, 76.0, "all_night"),
     )
 
     private fun e(kind: SkyEventKind, y: Int, m: Int, d: Int, name: String, where: String) =
@@ -92,7 +99,10 @@ object SkyEvents {
             lit <= 60 -> "some moonlight"
             else -> "bright Moon"
         }
-        SkyEvent(SkyEventKind.METEOR_SHOWER, s.name, date, "up to ~${s.zhr}/hr · Moon $lit% lit ($sky)", s.id, s.zhr, lit)
+        SkyEvent(
+            SkyEventKind.METEOR_SHOWER, s.name, date, "up to ~${s.zhr}/hr · Moon $lit% lit ($sky)",
+            s.id, s.zhr, lit, s.constellation, Math.round((s.raDeg / 15.0) * 10000.0) / 10000.0, s.decDeg, s.hint,
+        )
     }
 
     /** The next [count] events (showers and eclipses) from [from], soonest first. */

@@ -8,6 +8,7 @@ import io.github.jamieharwood.moonphase.data.Alerts
 import io.github.jamieharwood.moonphase.data.Awtrix
 import io.github.jamieharwood.moonphase.data.HistoryStore
 import io.github.jamieharwood.moonphase.data.LiveFetcher
+import io.github.jamieharwood.moonphase.data.SkyFeeds
 import io.github.jamieharwood.moonphase.data.METRICS
 import io.github.jamieharwood.moonphase.data.Point
 import io.github.jamieharwood.moonphase.data.Settings
@@ -35,6 +36,7 @@ data class UiState(
     val rangeIndex: Int = 2,
     val points: List<Point> = emptyList(),
     val stored: Long = 0,
+    val sky: SkyFeeds.SkyLive = SkyFeeds.SkyLive(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -71,11 +73,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         _state.update { it.copy(refreshing = true) }
         viewModelScope.launch {
-            if (force) LiveFetcher.clear()
+            if (force) {
+                LiveFetcher.clear()
+                SkyFeeds.clear()
+            }
             val settings = _state.value.settings
             val live = LiveFetcher.fetch()
+            val sky = SkyFeeds.fetch()
             val s = Astro.compute(latitude = settings.latitude, longitude = settings.longitude).copy(live = live)
-            _state.update { it.copy(snapshot = s, refreshing = false) }
+            _state.update { it.copy(snapshot = s, sky = sky, refreshing = false) }
             WidgetData.publish(getApplication(), live)
             if (settings.historyEnabled) withContext(Dispatchers.IO) {
                 history.save(s)

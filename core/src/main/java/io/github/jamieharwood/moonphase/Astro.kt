@@ -809,6 +809,7 @@ data class Snapshot(
         "daysUntilWinterSolstice" to daysUntilWinterSolstice.toDouble(),
         "daysUntilPerihelion" to daysUntilPerihelion.toDouble(),
         "daysUntilAphelion" to daysUntilAphelion.toDouble(),
+        "tidalIndex" to Tides.tidalIndex(timestamp),
     )
 }
 
