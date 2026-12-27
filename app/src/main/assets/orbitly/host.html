@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="meteor-showers.css">
   <link rel="stylesheet" href="sky-views.css">
   <style>
-    html, body { margin: 0; background: transparent; height: 100%; }
+    html, body { margin: 0; background: transparent; height: 100%; overflow: auto; }
     .card { margin: 0; box-shadow: none; }
     .card > h2, .moon-card-head, .card-head-tools { display: none !important; }
     section.card { display: none; }
@@ -33,11 +33,30 @@
       height: min(52vh, 520px);
       min-height: 320px;
     }
-    html[data-max="1"] .tonight-canvas { height: min(46vh, 420px); }
+    /* Full screen: give every graphic an explicit height. vh can be 0 in the
+       WebView, and height:auto makes percentage bar heights and flex maps collapse. */
+    html[data-max="1"] .tonight-canvas { height: 280px; min-height: 220px; }
     html[data-max="1"] .orrery-stage,
     html[data-max="1"] .neo-stage,
-    html[data-max="1"] .encounter-stage,
-    html[data-max="1"] .dome-canvas { height: min(52vh, 520px); min-height: 280px; }
+    html[data-max="1"] .encounter-stage { height: 360px; min-height: 280px; }
+    html[data-max="1"] .radiant-sky { height: 320px; min-height: 220px; }
+    html[data-max="1"] .moon-canvas,
+    html[data-max="1"] .moon-stage { height: 320px; min-height: 240px; }
+    html[data-max="1"] .dome-frame {
+      width: min(100%, 360px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      min-height: 240px;
+    }
+    html[data-max="1"] .dome-canvas { width: 100%; height: 100%; min-height: 240px; }
+    html[data-max="1"] #card-passes .sky-map {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 2 / 1;
+      min-height: 160px;
+    }
+    html[data-max="1"] .swx-card.is-maximized .swx-bars { height: 220px; min-height: 220px; flex: none; }
+    html[data-max="1"] #solar-activity.is-maximized .sol-spark { height: 220px; min-height: 220px; flex: none; }
   </style>
   <script src="host.js"></script>
 </head>

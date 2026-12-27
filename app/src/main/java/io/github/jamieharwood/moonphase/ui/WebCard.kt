@@ -30,7 +30,7 @@ import java.time.Instant
 fun WebCard(card: String, payload: WebPayload, height: Dp) {
     val maximized = LocalMaximized.current
     val screenH = LocalConfiguration.current.screenHeightDp.dp
-    val tall = if (maximized) (screenH * 0.72f).coerceAtLeast(height) else height
+    val tall = if (maximized) (screenH * 0.82f).coerceAtLeast(height) else height
     val key = remember(card, payload) { payload }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(tall),
