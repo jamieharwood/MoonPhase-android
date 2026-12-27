@@ -13,13 +13,11 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,15 +54,16 @@ import io.github.jamieharwood.moonphase.data.Alerts
 import io.github.jamieharwood.moonphase.data.METRICS
 import io.github.jamieharwood.moonphase.data.Pro
 import io.github.jamieharwood.moonphase.data.RefreshWorker
-import io.github.jamieharwood.moonphase.data.Units
 import io.github.jamieharwood.moonphase.ui.Dashboard
+import io.github.jamieharwood.moonphase.ui.HamburgerButton
+import io.github.jamieharwood.moonphase.ui.HamburgerPanel
 import io.github.jamieharwood.moonphase.ui.LocalNightMode
 import io.github.jamieharwood.moonphase.ui.LocalPalette
-import io.github.jamieharwood.moonphase.ui.ThemeDialog
 import io.github.jamieharwood.moonphase.ui.Themes
 import io.github.jamieharwood.moonphase.ui.NightColorScheme
 import io.github.jamieharwood.moonphase.ui.ProDialog
 import io.github.jamieharwood.moonphase.ui.SettingsScreen
+import io.github.jamieharwood.moonphase.ui.cardTitle
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -137,10 +136,8 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
     val snackbar = remember { SnackbarHostState() }
     var showSettings by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
-    var unitsMenu by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var populate by remember { mutableStateOf(false) }
-    var themePicker by remember { mutableStateOf(false) }
     val palette = LocalPalette.current
 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
@@ -160,7 +157,6 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
     }
     /** Runs [action] if Pro is unlocked, otherwise offers Pro. */
     fun proOnly(action: () -> Unit) { if (pro.owned) action() else showPro = true }
-    fun lock(label: String) = if (pro.owned) label else "🔒 $label"
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(state.settings.notifications) {
@@ -207,37 +203,31 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
                             style = MaterialTheme.typography.labelSmall,
                             textAlign = TextAlign.Center,
                         )
-                        Box {
-                            TextButton(
-                                onClick = { unitsMenu = true },
-                                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.LocalContentColor.current),
-                            ) { Text(state.settings.units.name.lowercase()) }
-                            DropdownMenu(unitsMenu, { unitsMenu = false }) {
-                                Units.entries.forEach { u ->
-                                    DropdownMenuItem(text = { Text(u.name) }, onClick = {
-                                        unitsMenu = false
-                                        vm.updateSettings { it.copy(units = u) }
-                                    })
-                                }
-                            }
-                        }
                         IconButton(onClick = { vm.refresh(force = true) }) { Icon(Icons.Default.Refresh, stringResource(R.string.cd_refresh)) }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.cd_menu)) }
-                            DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(if (pro.owned) "${stringResource(R.string.pro_name)} ✓" else stringResource(R.string.menu_pro)) },
-                                    onClick = { menu = false; showPro = true },
+                            HamburgerButton(menu, { menu = !menu }, androidx.compose.material3.LocalContentColor.current)
+                            androidx.compose.material3.DropdownMenu(
+                                expanded = menu,
+                                onDismissRequest = { menu = false },
+                                modifier = Modifier.fillMaxWidth(0.92f),
+                            ) {
+                                HamburgerPanel(
+                                    settings = state.settings,
+                                    nightOn = state.settings.nightMode && pro.owned,
+                                    proNight = pro.owned,
+                                    cardTitle = { id -> activity.getString(cardTitle(id)) },
+                                    onTheme = { key -> vm.updateSettings { it.copy(theme = key) } },
+                                    onNight = { on -> proOnly { vm.updateSettings { it.copy(nightMode = on) } } },
+                                    onUnits = { u -> vm.updateSettings { it.copy(units = u) } },
+                                    onLayout = { order, hidden -> vm.updateSettings { it.copy(cardOrder = order, hiddenCards = hidden) } },
+                                    onNotifyMeteors = { on -> vm.updateSettings { it.copy(notifyMeteors = on) } },
+                                    onSettings = { menu = false; showSettings = true },
+                                    onPopulate = { menu = false; proOnly { populate = true } },
+                                    onExport = { menu = false; exportCsv() },
+                                    onReset = { menu = false; confirmReset = true },
+                                    onPro = { menu = false; showPro = true },
+                                    proOwned = pro.owned,
                                 )
-                                DropdownMenuItem(
-                                    text = { Text(lock(stringResource(if (state.settings.nightMode && pro.owned) R.string.menu_night_on else R.string.menu_night_off))) },
-                                    onClick = { menu = false; proOnly { vm.updateSettings { it.copy(nightMode = !it.nightMode) } } },
-                                )
-                                DropdownMenuItem(text = { Text(stringResource(R.string.menu_theme)) }, onClick = { menu = false; themePicker = true })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.menu_settings)) }, onClick = { menu = false; showSettings = true })
-                                DropdownMenuItem(text = { Text(lock(stringResource(R.string.menu_populate))) }, onClick = { menu = false; proOnly { populate = true } })
-                                DropdownMenuItem(text = { Text(lock(stringResource(R.string.menu_export_csv))) }, onClick = { menu = false; exportCsv() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.menu_reset_history)) }, onClick = { menu = false; confirmReset = true })
                             }
                         }
                     }
@@ -259,19 +249,12 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
                     onExport = exportCsv,
                     pro = pro.owned,
                     onUnlock = { showPro = true },
+                    onReorder = { order -> vm.updateSettings { it.copy(cardOrder = order) } },
                 )
             }
         }
     }
 
-    if (themePicker) {
-        ThemeDialog(
-            selected = state.settings.theme,
-            nightModeOn = state.settings.nightMode && pro.owned,
-            onSelect = { key -> vm.updateSettings { it.copy(theme = key) } },
-            onDismiss = { themePicker = false },
-        )
-    }
     if (showPro) {
         ProDialog(
             pro,

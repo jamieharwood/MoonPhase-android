@@ -19,6 +19,7 @@ object Labels {
         "moonIlluminationPercent" to R.string.m_moonIlluminationPercent,
         "moonAgeDays" to R.string.m_moonAgeDays,
         "moonDistanceKm" to R.string.m_moonDistanceKm,
+        "tidalIndex" to R.string.m_tidalIndex,
         "daysUntilFullMoon" to R.string.m_daysUntilFullMoon,
         "daylightHours" to R.string.m_daylightHours,
         "sunDistanceAu" to R.string.m_sunDistanceAu,

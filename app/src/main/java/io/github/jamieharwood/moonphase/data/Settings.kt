@@ -18,6 +18,10 @@ data class Settings(
     val notifications: Boolean = true,
     val awtrixEnabled: Boolean = false,
     val awtrixHost: String = "http://moonclock.local",
+    val cardOrder: List<String> = CardLayout.DEFAULT,
+    val hiddenCards: Set<String> = emptySet(),
+    val notifyMeteors: Boolean = true,
+    val notifyPasses: Boolean = true,
 ) {
     companion object {
         private const val PREFS = "moonphase"
@@ -37,6 +41,10 @@ data class Settings(
                 notifications = p.getBoolean("notifications", d.notifications),
                 awtrixEnabled = p.getBoolean("awtrixEnabled", d.awtrixEnabled),
                 awtrixHost = p.getString("awtrixHost", d.awtrixHost) ?: d.awtrixHost,
+                cardOrder = CardLayout.normalize(p.getString("cardOrder", null)),
+                hiddenCards = CardLayout.parseHidden(p.getString("hiddenCards", null)),
+                notifyMeteors = p.getBoolean("notifyMeteors", d.notifyMeteors),
+                notifyPasses = p.getBoolean("notifyPasses", d.notifyPasses),
             )
         }
     }
@@ -54,6 +62,10 @@ data class Settings(
             .putBoolean("notifications", notifications)
             .putBoolean("awtrixEnabled", awtrixEnabled)
             .putString("awtrixHost", awtrixHost)
+            .putString("cardOrder", cardOrder.joinToString(","))
+            .putString("hiddenCards", hiddenCards.joinToString(","))
+            .putBoolean("notifyMeteors", notifyMeteors)
+            .putBoolean("notifyPasses", notifyPasses)
             .apply()
     }
 }

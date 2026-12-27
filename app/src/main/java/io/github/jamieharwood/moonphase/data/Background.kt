@@ -20,8 +20,11 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.jamieharwood.moonphase.Astro
 import io.github.jamieharwood.moonphase.MainActivity
+import io.github.jamieharwood.moonphase.MeteorShowers
 import io.github.jamieharwood.moonphase.R
 import io.github.jamieharwood.moonphase.Snapshot
+import java.time.LocalDate
+import java.time.ZoneOffset
 import io.github.jamieharwood.moonphase.widget.WidgetData
 import java.util.concurrent.TimeUnit
 
@@ -51,6 +54,14 @@ object Alerts {
                 ctx.getString(R.string.notif_full_tonight_body, s.moonIlluminationPercent)))
             else if (s.daysUntilFullMoon == 1) add(Triple(3, ctx.getString(R.string.notif_full_tomorrow_title),
                 ctx.getString(R.string.notif_full_tomorrow_body, s.moonIlluminationPercent)))
+            val settings = Settings.load(ctx)
+            if (settings.notifyMeteors) {
+                val today = LocalDate.now(ZoneOffset.UTC)
+                val report = MeteorShowers.report(today)
+                val peak = report.showers.firstOrNull { it.status == MeteorShowers.PEAKING }
+                if (peak != null) add(Triple(4, ctx.getString(R.string.notif_meteor_title, peak.name),
+                    ctx.getString(R.string.notif_meteor_body, peak.zhr, peak.peakMoonIlluminationPercent)))
+            }
         }
         val prefs = ctx.getSharedPreferences("alerts", Context.MODE_PRIVATE)
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),

@@ -18,6 +18,7 @@ val METRICS = listOf(
     Metric("moonIlluminationPercent", "Illumination (%)", "Moon"),
     Metric("moonAgeDays", "Moon Age (days)", "Moon"),
     Metric("moonDistanceKm", "Moon Distance (km)", "Moon"),
+    Metric("tidalIndex", "Tidal Index", "Moon"),
     Metric("daysUntilFullMoon", "Days Until Full Moon", "Moon"),
     Metric("daylightHours", "Daylight Hours", "Moon"),
     Metric("sunDistanceAu", "Sun → Earth (AU)", "Solar System"),
@@ -69,14 +70,16 @@ fun toCsv(metric: String, points: List<Point>): String = buildString {
 
 /** SQLite history; at most one snapshot per 12-hour UTC window, like the original app. */
 class HistoryStore(context: Context) :
-    SQLiteOpenHelper(context, "history.db", null, 1) {
+    SQLiteOpenHelper(context, "history.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         val cols = METRICS.joinToString(", ") { "\"${it.key}\" REAL" }
         db.execSQL("CREATE TABLE snapshots (ts INTEGER PRIMARY KEY, $cols)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE snapshots ADD COLUMN \"tidalIndex\" REAL")
+    }
 
     @Synchronized
     fun save(s: Snapshot, at: ZonedDateTime = s.timestamp, dedupe: Boolean = true): Boolean {
