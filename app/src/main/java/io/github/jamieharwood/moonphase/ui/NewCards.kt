@@ -87,16 +87,7 @@ fun TidesCard(s: Snapshot, u: Units) {
     }
     DashCard(stringResource(R.string.card_tides)) {
         Text(stringResource(R.string.tides_kicker), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TidesCanvas(sample, s.longitude)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { playing = !playing }) {
-                Text(stringResource(if (playing) R.string.tides_pause else R.string.tides_play))
-            }
-            Slider(fraction, { playing = false; fraction = it }, modifier = Modifier.weight(1f))
-            TextButton(onClick = { playing = false; fraction = report.nowFraction.toFloat() }) {
-                Text(stringResource(R.string.tides_now))
-            }
-        }
+        HostedCard("tides", 460.dp)
         Text(whenText, style = MaterialTheme.typography.labelMedium)
         Text(regime, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         KV(stringResource(R.string.tides_index), "%.2f".format(sample.amplitude))
@@ -214,10 +205,7 @@ fun RadiantCard(s: Snapshot) {
     val shower = report.showers.first { it.id == selected }
     val ctx = LocalContext.current
     DashCard(stringResource(R.string.rad_card)) {
-        RadiantSky(shower, paused)
-        TextButton(onClick = { paused = !paused }) {
-            Text(stringResource(if (paused) R.string.rad_resume else R.string.rad_pause))
-        }
+        HostedCard("radiant", 280.dp)
         Text(stringResource(R.string.rad_sketch), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(Loc.eventName(ctx, SkyEvents.upcoming(s.timestamp.toLocalDate(), 40).firstOrNull { it.key == shower.id }
             ?: SkyEvents.meteorShowers(s.timestamp.toLocalDate()).first { it.key == shower.id }),
@@ -403,7 +391,7 @@ fun TonightCard(s: Snapshot) {
     val shown = if (more) report.bodies else report.bodies.take(5)
     DashCard(stringResource(R.string.card_tonight)) {
         Text(stringResource(R.string.tonight_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TonightSky(report)
+        HostedCard("tonight", 280.dp)
         shown.forEach { b ->
             val where = if (b.altitudeDeg > 0) stringResource(R.string.tonight_alt, b.altitudeDeg, compass(b.azimuthDeg))
             else stringResource(R.string.tonight_below)
@@ -444,21 +432,7 @@ fun OrreryBlock(s: Snapshot, u: Units) {
     }
     val whenAt = s.timestamp.plusDays(days.toLong())
     DashCard(stringResource(R.string.card_solar_motion)) {
-        OrreryStage(whenAt, inner, angled)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(play, { play = !play }, { Text(stringResource(if (play) R.string.orrery_pause else R.string.orrery_play)) })
-            FilterChip(speed == 1, { speed = 1 }, { Text(stringResource(R.string.orrery_day)) })
-            FilterChip(speed == 7, { speed = 7 }, { Text(stringResource(R.string.orrery_week)) })
-            FilterChip(speed == 30, { speed = 30 }, { Text(stringResource(R.string.orrery_month)) })
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(inner, { inner = true }, { Text(stringResource(R.string.orrery_inner)) })
-            FilterChip(!inner, { inner = false }, { Text(stringResource(R.string.orrery_full)) })
-            FilterChip(angled, { angled = true }, { Text(stringResource(R.string.orrery_angled)) })
-            FilterChip(!angled, { angled = false }, { Text(stringResource(R.string.orrery_top)) })
-            TextButton(onClick = { days = 0f; play = false }) { Text(stringResource(R.string.orrery_today)) }
-        }
-        Slider(days, { days = it }, valueRange = -180f..180f)
+        HostedCard("solar", 460.dp)
         KV(stringResource(R.string.col_sun_from), stringResource(R.string.col_distance), stringResource(R.string.col_light), header = true)
         val snap = Astro.compute(whenAt, s.latitude, s.longitude)
         snap.heliocentricAu.forEach { (p, au) -> KV(Labels.planet(LocalContext.current, p), distAu(au, u), snap.lightTimes[p]) }
@@ -503,7 +477,7 @@ fun SpaceWeatherCard(s: Snapshot, sky: SkyFeeds.SkyLive) {
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
             color = if (kp >= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
-        KpBars(w.bars)
+        HostedCard("swx", 220.dp)
         KV(stringResource(R.string.swx_bz), if (w.bz.isFinite()) "%.1f nT".format(w.bz) else "—")
         KV(stringResource(R.string.swx_speed), if (w.speed.isFinite()) "%.0f km/s".format(w.speed) else "—")
         KV(stringResource(R.string.swx_density), if (w.density.isFinite()) "%.1f p/cm³".format(w.density) else "—")
@@ -535,7 +509,7 @@ fun SolarActivityCard(sky: SkyFeeds.SkyLive) {
     DashCard(stringResource(R.string.sol_title)) {
         KV(stringResource(R.string.sol_current), sol.flareClass)
         if (sol.peakClass != "—") Text(stringResource(R.string.sol_peak, sol.peakClass))
-        Spark(sol.spark)
+        HostedCard("solar-activity", 180.dp)
         if (sol.sunspots.isFinite()) Text(stringResource(R.string.sol_sunspots, sol.sunspots))
         Text(stringResource(R.string.sol_attr), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -567,8 +541,7 @@ fun PassesCard(s: Snapshot, sky: SkyFeeds.SkyLive) {
     val zone = ZoneId.systemDefault()
     DashCard(stringResource(R.string.card_passes)) {
         Text(stringResource(R.string.passes_calculated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SkyDome(s, sky)
-        GroundMap(sky.elements, s)
+        HostedCard("passes", 420.dp)
         if (passes.isEmpty()) Text(stringResource(R.string.passes_empty))
         passes.forEach { p ->
             val t = Instant.ofEpochMilli(p.startMs).atZone(zone).format(DateTimeFormatter.ofPattern("d MMM HH:mm"))
@@ -628,7 +601,7 @@ fun LaunchesCard(sky: SkyFeeds.SkyLive) {
 fun AsteroidsCard(sky: SkyFeeds.SkyLive) {
     if (sky.approaches.isEmpty()) return
     DashCard(stringResource(R.string.card_asteroids)) {
-        EncounterGlobe(sky.approaches)
+        HostedCard("asteroids", 380.dp)
         sky.approaches.forEach { a ->
             KV(a.name, stringResource(R.string.ast_ld, a.lunarDistances))
             Text(a.time.take(16).replace('T', ' '), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -122,9 +122,13 @@ fun Dashboard(
     var dragId by remember { mutableStateOf<String?>(null) }
     var maximized by remember { mutableStateOf<String?>(null) }
     var infoCard by remember { mutableStateOf<String?>(null) }
+    val payload = remember(s, state.sky, state.settings.theme, state.settings.nightMode) {
+        webPayload(s, state.sky, state.settings.theme, state.settings.nightMode && pro)
+    }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCardChrome provides CardChrome(maximized, { maximized = if (maximized == it) null else it }, { infoCard = it }),
         LocalMaximized provides (maximized != null),
+        LocalWebPayload provides payload,
     ) {
     if (maximized != null) {
         androidx.activity.compose.BackHandler { maximized = null }
@@ -233,6 +237,13 @@ internal data class CardChrome(
 internal val LocalCardChrome = androidx.compose.runtime.staticCompositionLocalOf { CardChrome(null, {}, {}) }
 internal val LocalCardKey = androidx.compose.runtime.staticCompositionLocalOf { "" }
 internal val LocalMaximized = androidx.compose.runtime.staticCompositionLocalOf { false }
+internal val LocalWebPayload = androidx.compose.runtime.staticCompositionLocalOf<WebPayload?> { null }
+
+@Composable
+internal fun HostedCard(card: String, height: androidx.compose.ui.unit.Dp) {
+    val payload = LocalWebPayload.current ?: return
+    WebCard(card, payload, height)
+}
 
 private fun cardSource(id: String): String = when (id) {
     "moon" -> "Moon phase, illumination, distance, the next new and full moon, and the next moonrise and moonset, from Paul Schlyter's lunar and solar elements."
@@ -332,7 +343,7 @@ private fun MoonCard(s: Snapshot, u: Units, ascii: Boolean, onToggle: () -> Unit
                 Text(s.moonAscii.joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 15.sp,
                     modifier = Modifier.padding(vertical = 24.dp))
             } else {
-                MoonGraphic(s.moonPhaseFraction)
+                HostedCard("moon", 240.dp)
             }
         }
         Text("${s.moonIlluminationPercent}%", style = MaterialTheme.typography.displayMedium,
@@ -435,14 +446,7 @@ private fun EarthCard(s: Snapshot, u: Units) = DashCard(stringResource(R.string.
 @Composable
 private fun NearEarthCard(s: Snapshot, u: Units, loading: Boolean, sky: io.github.jamieharwood.moonphase.data.SkyFeeds.SkyLive) = DashCard(stringResource(R.string.card_near)) {
     val l = s.live
-    NearEarthGlobe(
-        sky,
-        mapOf(
-            "iss" to l.issAltitudeKm,
-            "tiangong" to l.tiangongAltitudeKm,
-            "hubble" to l.hubbleAltitudeKm,
-        ),
-    )
+    HostedCard("near", 340.dp)
     KV(stringResource(R.string.near_stations), stringResource(R.string.near_altitude), header = true)
     KV("ISS", distKm(l.issAltitudeKm, u))
     KV("Tiangong", distKm(l.tiangongAltitudeKm, u))
