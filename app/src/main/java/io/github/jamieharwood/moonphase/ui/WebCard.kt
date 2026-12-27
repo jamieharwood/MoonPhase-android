@@ -1,7 +1,10 @@
 package io.github.jamieharwood.moonphase.ui
 
 import android.annotation.SuppressLint
+import android.view.MotionEvent
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -21,10 +25,12 @@ import org.json.JSONObject
 import java.time.Instant
 
 /** Hosts the web app's own canvas renderer for one card. */
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 fun WebCard(card: String, payload: WebPayload, height: Dp) {
-    val tall = if (LocalMaximized.current) height * 1.6f else height
+    val maximized = LocalMaximized.current
+    val screenH = LocalConfiguration.current.screenHeightDp.dp
+    val tall = if (maximized) (screenH * 0.72f).coerceAtLeast(height) else height
     val key = remember(card, payload) { payload }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(tall),
@@ -32,26 +38,59 @@ fun WebCard(card: String, payload: WebPayload, height: Dp) {
             WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.allowFileAccess = true
-                @Suppress("DEPRECATION")
-                settings.allowFileAccessFromFileURLs = true
+                settings.allowFileAccess = false
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                        assetResponse(view, request)
+                }
+                setOnTouchListener { view, event ->
+                    if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    false
+                }
                 addJavascriptInterface(key.bridge(), "OrbitlyBridge")
-                tag = key
-                loadUrl("file:///android_asset/orbitly/host.html?card=$card")
+                tag = stamp(card, key, maximized)
+                loadUrl(pageUrl(card, maximized))
             }
         },
         update = { view ->
-            if (view.tag !== key) {
-                view.tag = key
+            val next = stamp(card, key, maximized)
+            if (view.tag != next) {
+                view.tag = next
                 view.removeJavascriptInterface("OrbitlyBridge")
                 view.addJavascriptInterface(key.bridge(), "OrbitlyBridge")
-                view.reload()
+                view.loadUrl(pageUrl(card, maximized))
             }
         },
     )
 }
+
+/** Serves bundled renderers over https so targetSdk 36 WebView file rules cannot block scripts. */
+private fun assetResponse(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+    val url = request.url
+    if (url.host != "appassets.androidplatform.net") return null
+    val path = url.path?.removePrefix("/assets/") ?: return null
+    if (path.contains("..")) return null
+    val mime = when {
+        path.endsWith(".js") -> "application/javascript"
+        path.endsWith(".css") -> "text/css"
+        path.endsWith(".html") -> "text/html"
+        path.endsWith(".json") -> "application/json"
+        else -> "application/octet-stream"
+    }
+    return try {
+        WebResourceResponse(mime, "utf-8", view.context.assets.open(path))
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun stamp(card: String, payload: WebPayload, maximized: Boolean) = "$card:${System.identityHashCode(payload)}:$maximized"
+
+private fun pageUrl(card: String, maximized: Boolean) =
+    "https://appassets.androidplatform.net/assets/orbitly/host.html?card=$card&max=${if (maximized) 1 else 0}"
 
 class WebPayload(
     private val apis: Map<String, String>,
@@ -239,4 +278,3 @@ private fun solarJson(sky: SkyFeeds.SkyLive): String {
     return JSONObject().put("data", JSONObject().put("xray", xray).put("sunspots", spots).put("donkiConfigured", false))
         .put("fetchedAt", Instant.now().toString()).toString()
 }
-

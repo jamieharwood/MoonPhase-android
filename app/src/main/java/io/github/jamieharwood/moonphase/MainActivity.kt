@@ -170,6 +170,7 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
     val exportCsv = { proOnly { csv.launch("moonphase-${METRICS[state.metricIndex].key}.csv") } }
 
     BackHandler(showSettings) { showSettings = false }
+    BackHandler(menu) { menu = false }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -206,28 +207,32 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
                         IconButton(onClick = { vm.refresh(force = true) }) { Icon(Icons.Default.Refresh, stringResource(R.string.cd_refresh)) }
                         Box {
                             HamburgerButton(menu, { menu = !menu }, androidx.compose.material3.LocalContentColor.current)
-                            androidx.compose.material3.DropdownMenu(
-                                expanded = menu,
-                                onDismissRequest = { menu = false },
-                                modifier = Modifier.fillMaxWidth(0.92f),
-                            ) {
-                                HamburgerPanel(
-                                    settings = state.settings,
-                                    nightOn = state.settings.nightMode && pro.owned,
-                                    proNight = pro.owned,
-                                    cardTitle = { id -> activity.getString(cardTitle(id)) },
-                                    onTheme = { key -> vm.updateSettings { it.copy(theme = key) } },
-                                    onNight = { on -> proOnly { vm.updateSettings { it.copy(nightMode = on) } } },
-                                    onUnits = { u -> vm.updateSettings { it.copy(units = u) } },
-                                    onLayout = { order, hidden -> vm.updateSettings { it.copy(cardOrder = order, hiddenCards = hidden) } },
-                                    onNotifyMeteors = { on -> vm.updateSettings { it.copy(notifyMeteors = on) } },
-                                    onSettings = { menu = false; showSettings = true },
-                                    onPopulate = { menu = false; proOnly { populate = true } },
-                                    onExport = { menu = false; exportCsv() },
-                                    onReset = { menu = false; confirmReset = true },
-                                    onPro = { menu = false; showPro = true },
-                                    proOwned = pro.owned,
-                                )
+                            if (menu) {
+                                // A Popup sizes to its content. DropdownMenu inherited the 40dp button width,
+                                // so the panel opened as a clipped sliver and looked like the menu did nothing.
+                                androidx.compose.ui.window.Popup(
+                                    alignment = androidx.compose.ui.Alignment.TopEnd,
+                                    onDismissRequest = { menu = false },
+                                    properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+                                ) {
+                                    HamburgerPanel(
+                                        settings = state.settings,
+                                        nightOn = state.settings.nightMode && pro.owned,
+                                        proNight = pro.owned,
+                                        cardTitle = { id -> activity.getString(cardTitle(id)) },
+                                        onTheme = { key -> vm.updateSettings { it.copy(theme = key) } },
+                                        onNight = { on -> proOnly { vm.updateSettings { it.copy(nightMode = on) } } },
+                                        onUnits = { u -> vm.updateSettings { it.copy(units = u) } },
+                                        onLayout = { order, hidden -> vm.updateSettings { it.copy(cardOrder = order, hiddenCards = hidden) } },
+                                        onNotifyMeteors = { on -> vm.updateSettings { it.copy(notifyMeteors = on) } },
+                                        onSettings = { menu = false; showSettings = true },
+                                        onPopulate = { menu = false; proOnly { populate = true } },
+                                        onExport = { menu = false; exportCsv() },
+                                        onReset = { menu = false; confirmReset = true },
+                                        onPro = { menu = false; showPro = true },
+                                        proOwned = pro.owned,
+                                    )
+                                }
                             }
                         }
                     }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -87,7 +88,7 @@ fun HamburgerPanel(
     val dim = palette?.fgDim ?: MaterialTheme.colorScheme.onSurfaceVariant
     val border = palette?.border ?: MaterialTheme.colorScheme.outline
     Column(
-        Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(14.dp))
+        Modifier.width(320.dp).heightIn(max = 560.dp).clip(RoundedCornerShape(14.dp))
             .background(bg).border(1.dp, border, RoundedCornerShape(14.dp))
             .padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
