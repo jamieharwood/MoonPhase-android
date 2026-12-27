@@ -87,7 +87,7 @@ fun TidesCard(s: Snapshot, u: Units) {
     }
     DashCard(stringResource(R.string.card_tides)) {
         Text(stringResource(R.string.tides_kicker), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        HostedCard("tides", 460.dp)
+        HostedCard("tides", 560.dp)
         Text(whenText, style = MaterialTheme.typography.labelMedium)
         Text(regime, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         KV(stringResource(R.string.tides_index), "%.2f".format(sample.amplitude))

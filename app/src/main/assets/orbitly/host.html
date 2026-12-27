@@ -19,7 +19,20 @@
     html[data-max="1"] .moon-canvas,
     html[data-max="1"] .moon-stage { height: min(48vh, 560px); min-height: 240px; }
     html[data-max="1"] .radiant-sky { height: min(46vh, 420px); }
-    html[data-max="1"] .tides-stage { min-height: 320px; }
+    /* The WebView is shorter than 480px, so the web rule drops aspect-ratio and
+       sizes the stage with dvh/cqw. If that height is ignored, the absolutely
+       positioned canvas collapses and the Earth–Moon drawing never appears. */
+    #card-tides.is-host .tides-stage {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      height: auto;
+      min-height: 240px;
+    }
+    html[data-max="1"] #card-tides.is-host .tides-stage {
+      aspect-ratio: auto;
+      height: min(52vh, 520px);
+      min-height: 320px;
+    }
     html[data-max="1"] .tonight-canvas { height: min(46vh, 420px); }
     html[data-max="1"] .orrery-stage,
     html[data-max="1"] .neo-stage,
