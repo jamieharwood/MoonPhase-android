@@ -123,7 +123,8 @@ fun Dashboard(
     var maximized by remember { mutableStateOf<String?>(null) }
     var infoCard by remember { mutableStateOf<String?>(null) }
     val payload = remember(s, state.sky, state.settings.theme, state.settings.nightMode) {
-        webPayload(s, state.sky, state.settings.theme, state.settings.nightMode && pro)
+        runCatching { webPayload(s, state.sky, state.settings.theme, state.settings.nightMode && pro) }
+            .getOrElse { WebPayload(emptyMap(), "{}", "{}", "dark", false) }
     }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCardChrome provides CardChrome(maximized, { maximized = if (maximized == it) null else it }, { infoCard = it }),

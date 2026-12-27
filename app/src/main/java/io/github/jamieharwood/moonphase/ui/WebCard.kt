@@ -204,9 +204,13 @@ private fun asteroidsJson(sky: SkyFeeds.SkyLive): String {
     return JSONObject().put("data", JSONObject().put("approaches", list)).toString()
 }
 
+/** JSON rejects NaN and infinities. Offline feeds use NaN until the first fetch. */
+private fun finiteOrNull(value: Double): Any = if (value.isFinite()) value else JSONObject.NULL
+
 private fun weatherJson(sky: SkyFeeds.SkyLive): String {
     val kp = JSONArray()
     sky.weather.bars.forEach { bar ->
+        if (!bar.kp.isFinite()) return@forEach
         kp.put(
             JSONObject().put("time", bar.time).put("kp", bar.kp)
                 .put("kind", if (bar.forecast) "predicted" else "observed")
@@ -214,7 +218,9 @@ private fun weatherJson(sky: SkyFeeds.SkyLive): String {
         )
     }
     val wind = JSONObject()
-        .put("bzGsm", sky.weather.bz).put("speed", sky.weather.speed).put("density", sky.weather.density)
+        .put("bzGsm", finiteOrNull(sky.weather.bz))
+        .put("speed", finiteOrNull(sky.weather.speed))
+        .put("density", finiteOrNull(sky.weather.density))
     val data = JSONObject().put("kp", kp).put("gScale", JSONObject().put("current", sky.weather.gScale.toString())).put("solarWind", wind)
     return JSONObject().put("data", data).put("fetchedAt", Instant.now().toString()).toString()
 }
@@ -222,13 +228,14 @@ private fun weatherJson(sky: SkyFeeds.SkyLive): String {
 private fun solarJson(sky: SkyFeeds.SkyLive): String {
     val series = JSONArray()
     sky.solar.spark.forEachIndexed { i, flux ->
+        if (!flux.isFinite()) return@forEachIndexed
         series.put(JSONObject().put("time", Instant.ofEpochMilli(sky.solar.fetchedAt - (sky.solar.spark.size - i) * 60_000L).toString()).put("flux", flux))
     }
     val xray = JSONObject()
         .put("currentClass", sky.solar.flareClass)
         .put("peak24hClass", sky.solar.peakClass)
         .put("series", series)
-    val spots = JSONObject().put("ssn", sky.solar.sunspots).put("cadence", "monthly")
+    val spots = JSONObject().put("ssn", finiteOrNull(sky.solar.sunspots)).put("cadence", "monthly")
     return JSONObject().put("data", JSONObject().put("xray", xray).put("sunspots", spots).put("donkiConfigured", false))
         .put("fetchedAt", Instant.now().toString()).toString()
 }
