@@ -54,11 +54,13 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -246,41 +248,151 @@ fun RadiantCard(s: Snapshot) {
 
 @Composable
 private fun RadiantSky(shower: MeteorShowers.Shower, paused: Boolean) {
-    var tick by remember { mutableIntStateOf(0) }
+    val meteors = remember(shower.id) { mutableListOf<FloatArray>() }
+    var spawnAcc by remember(shower.id) { mutableStateOf(0f) }
+    var frame by remember { mutableIntStateOf(0) }
     LaunchedEffect(paused, shower.id) {
+        var last = android.os.SystemClock.uptimeMillis()
         while (!paused) {
-            delay(80)
-            tick++
+            delay(16)
+            val now = android.os.SystemClock.uptimeMillis()
+            val dt = (now - last).coerceAtMost(50).toFloat()
+            last = now
+            spawnAcc += dt
+            val every = maxOf(180.0, 2200.0 / shower.zhr.coerceAtLeast(1).toDouble().pow(0.55)).toFloat()
+            var guard = 0
+            while (spawnAcc >= every && meteors.size < 16 && guard < 4) {
+                spawnAcc -= every
+                meteors.add(spawnMeteor(shower))
+                guard++
+            }
+            frame++
         }
     }
-    val stars = shower.guideStars
-    Canvas(Modifier.fillMaxWidth().height(180.dp)) {
-        drawRect(Color(0xFF050814))
-        val ras = stars.map { it.raDeg } + shower.radiantRaDeg
-        val decs = stars.map { it.decDeg } + shower.radiantDecDeg
-        val minRa = ras.min() - 8
-        val maxRa = ras.max() + 8
-        val minDec = decs.min() - 8
-        val maxDec = decs.max() + 8
-        fun proj(ra: Double, dec: Double): Offset {
-            val x = ((ra - minRa) / (maxRa - minRa)).toFloat() * size.width
-            val y = (1f - ((dec - minDec) / (maxDec - minDec)).toFloat()) * size.height
-            return Offset(x, y)
+    val tall = LocalMaximized.current
+    Canvas(Modifier.fillMaxWidth().height(if (tall) 360.dp else 180.dp)) {
+        val viewW = size.width
+        val viewH = size.height
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(Color(0xFF02030A), Color(0xFF07101C), Color(0xFF0B1424)),
+            ),
+        )
+        val field = radiantField(shower.id, viewW, viewH)
+        field.forEach { star ->
+            drawCircle(Color.White.copy(alpha = star[3]), star[2], Offset(star[0] * viewW, star[1] * viewH))
         }
-        stars.forEach { st ->
-            val p = proj(st.raDeg, st.decDeg)
-            drawCircle(Color.White, (3.2f - st.magnitude.toFloat() * 0.4f).coerceIn(1.2f, 4f), p)
+        val plot = projectRadiant(shower, viewW, viewH)
+        val limit = hypot(viewW, viewH) + 40f
+        val alive = meteors.toList()
+        alive.forEach { m ->
+            val x2 = plot.first.x + cos(m[0]) * m[1]
+            val y2 = plot.first.y + sin(m[0]) * m[1]
+            val x1 = plot.first.x + cos(m[0]) * (m[1] - m[2])
+            val y1 = plot.first.y + sin(m[0]) * (m[1] - m[2])
+            drawLine(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color.Transparent, if (m[4] > 0.5f) Color(0xFAFFF4DC) else Color(0xEBFFFFFF)),
+                    Offset(x1, y1), Offset(x2, y2),
+                ),
+                Offset(x1, y1), Offset(x2, y2),
+                strokeWidth = if (m[4] > 0.5f) 2.2f else 1.15f,
+            )
         }
-        val radiant = proj(shower.radiantRaDeg, shower.radiantDecDeg)
-        drawCircle(Color(0xFFFFD54F), 5f, radiant, style = Stroke(2f))
-        val rng = Random(shower.id.hashCode() + tick)
-        val streaks = (shower.zhr / 20).coerceIn(2, 10)
-        repeat(streaks) {
-            val ang = rng.nextFloat() * (2 * PI).toFloat()
-            val len = 18f + rng.nextFloat() * 28f
-            val start = Offset(radiant.x + cos(ang) * 8f, radiant.y + sin(ang) * 8f)
-            drawLine(Color(0xCCFFE082), start, Offset(start.x + cos(ang) * len, start.y + sin(ang) * len), 2f)
+        // Advance streaks using the latest frame so the canvas redraws.
+        if (frame >= 0) {
+            val dt = 16f
+            for (i in meteors.indices.reversed()) {
+                meteors[i][1] += meteors[i][3] * dt
+                if (meteors[i][1] - meteors[i][2] > limit) meteors.removeAt(i)
+            }
         }
+        plot.second.forEach { star ->
+            val alpha = if (star.third < 1.4f) 1f else if (star.third < 2.4f) 0.92f else 0.78f
+            val r = when {
+                star.third < 0.2f -> 2.15f
+                star.third < 1f -> 1.8f
+                star.third < 1.6f -> 1.5f
+                star.third < 2.5f -> 1.25f
+                else -> 1.05f
+            }
+            drawCircle(Color.White.copy(alpha = alpha), r, Offset(star.first, star.second))
+        }
+        drawCircle(Color(0xE0FFFFFF), 6.5f, plot.first, style = Stroke(1f))
+        drawCircle(Color.White, 1.5f, plot.first)
+        val horizon = Path().apply {
+            moveTo(0f, viewH)
+            var x = 0f
+            while (x <= viewW) {
+                val y = viewH * 0.905f - sin(x * 0.012f + 0.5f) * viewH * 0.011f - sin(x * 0.0037f) * viewH * 0.018f
+                lineTo(x, y)
+                x += 8f
+            }
+            lineTo(viewW, viewH)
+            close()
+        }
+        drawPath(horizon, Color(0xFF04060C))
+    }
+}
+
+private fun spawnMeteor(shower: MeteorShowers.Shower): FloatArray {
+    val fast = ((shower.velocityKmS) / 70.0).coerceIn(0.0, 1.0).toFloat()
+    val fireball = if (kotlin.random.Random.nextFloat() < if (shower.zhr >= 40) 0.09f else 0.045f) 1f else 0f
+    val ang = if (kotlin.random.Random.nextFloat() < 0.22f) kotlin.random.Random.nextFloat() * (2 * PI).toFloat()
+    else (0.08f + kotlin.random.Random.nextFloat() * 0.84f) * PI.toFloat()
+    return floatArrayOf(
+        ang,
+        8f + kotlin.random.Random.nextFloat() * 20f,
+        (if (fireball > 0.5f) 76f else 40f) + (1f - fast) * 28f,
+        (0.1f + fast * 0.2f) * if (fireball > 0.5f) 0.8f else 1f,
+        fireball,
+    )
+}
+
+private fun radiantField(id: String, w: Float, h: Float): List<FloatArray> {
+    var hash = 2166136261u
+    id.forEach { ch ->
+        hash = hash xor ch.code.toUInt()
+        hash *= 16777619u
+    }
+    var a = hash.toInt()
+    fun rand(): Float {
+        a = a + 0x6D2B79F5
+        var t = (a xor (a ushr 15)) * (1 or a)
+        t = (t + ((t xor (t ushr 7)) * (61 or t))) xor t
+        return ((t xor (t ushr 14)).toUInt().toLong()) / 4294967296f
+    }
+    val count = ((w * h) / 2600f).toInt().coerceIn(90, 380)
+    return List(count) {
+        val r = if (rand() < 0.08f) 1.15f else if (rand() < 0.3f) 0.8f else 0.45f
+        floatArrayOf(rand(), rand() * 0.86f, r, 0.25f + rand() * 0.65f)
+    }
+}
+
+private fun projectRadiant(shower: MeteorShowers.Shower, viewW: Float, viewH: Float): Pair<Offset, List<Triple<Float, Float, Float>>> {
+    val centerDec = (shower.radiantDecDeg - 16).coerceIn(-68.0, 68.0)
+    val centerRa = shower.radiantRaDeg
+    fun tangent(ra: Double, dec: Double): Pair<Double, Double>? {
+        val a = Math.toRadians(ra); val d = Math.toRadians(dec)
+        val a0 = Math.toRadians(centerRa); val d0 = Math.toRadians(centerDec)
+        val cosc = sin(d0) * sin(d) + cos(d0) * cos(d) * cos(a - a0)
+        if (cosc <= 0.08) return null
+        return cos(d) * sin(a - a0) / cosc to (cos(d0) * sin(d) - sin(d0) * cos(d) * cos(a - a0)) / cosc
+    }
+    val stars = shower.guideStars.mapNotNull { star ->
+        tangent(star.raDeg, star.decDeg)?.let { Triple(star.name, star.magnitude.toFloat(), it) }
+    }
+    val radiantT = tangent(shower.radiantRaDeg, shower.radiantDecDeg) ?: (0.0 to 0.0)
+    var maxX = maxOf(0.18, abs(radiantT.first))
+    var maxY = maxOf(0.18, abs(radiantT.second))
+    stars.forEach {
+        maxX = maxOf(maxX, abs(it.third.first)); maxY = maxOf(maxY, abs(it.third.second))
+    }
+    val scale = minOf((viewW * 0.5f - 28f) / maxX.toFloat(), (viewH * 0.34f) / maxY.toFloat())
+    fun place(t: Pair<Double, Double>) = Offset(viewW * 0.5f + t.first.toFloat() * scale, viewH * 0.5f - t.second.toFloat() * scale)
+    return place(radiantT) to stars.map {
+        val p = place(it.third)
+        Triple(p.x, p.y, it.second)
     }
 }
 
