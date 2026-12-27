@@ -11,11 +11,20 @@
   <link rel="stylesheet" href="meteor-showers.css">
   <link rel="stylesheet" href="sky-views.css">
   <style>
-    html, body { margin: 0; background: transparent; }
+    html, body { margin: 0; background: transparent; height: 100%; }
     .card { margin: 0; box-shadow: none; }
     .card > h2, .moon-card-head, .card-head-tools { display: none !important; }
     section.card { display: none; }
     section.card.is-host { display: block; }
+    html[data-max="1"] .moon-canvas,
+    html[data-max="1"] .moon-stage { height: min(48vh, 560px); min-height: 240px; }
+    html[data-max="1"] .radiant-sky { height: min(46vh, 420px); }
+    html[data-max="1"] .tides-stage { min-height: 320px; }
+    html[data-max="1"] .tonight-canvas { height: min(46vh, 420px); }
+    html[data-max="1"] .orrery-stage,
+    html[data-max="1"] .neo-stage,
+    html[data-max="1"] .encounter-stage,
+    html[data-max="1"] .dome-canvas { height: min(52vh, 520px); min-height: 280px; }
   </style>
   <script src="host.js"></script>
 </head>

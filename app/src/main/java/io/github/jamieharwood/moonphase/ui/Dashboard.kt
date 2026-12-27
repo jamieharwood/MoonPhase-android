@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -134,7 +136,12 @@ fun Dashboard(
     if (maximized != null) {
         androidx.activity.compose.BackHandler { maximized = null }
         Column(Modifier.fillMaxSize().padding(contentPadding).padding(12.dp)) {
-            CardBody(maximized!!, state, s, u, onToggleAscii, onMetric, onRange, onExport, pro, onUnlock)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { maximized = null }) { Text(stringResource(R.string.src_close)) }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                CardBody(maximized!!, state, s, u, onToggleAscii, onMetric, onRange, onExport, pro, onUnlock)
+            }
         }
     } else {
     LazyVerticalStaggeredGrid(

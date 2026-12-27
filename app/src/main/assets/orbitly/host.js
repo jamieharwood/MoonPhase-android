@@ -3,6 +3,7 @@
   'use strict';
 
   var card = (location.search.match(/[?&]card=([^&]+)/) || [])[1] || '';
+  var maximized = /[?&]max=1(?:&|$)/.test(location.search);
   var bridge = window.OrbitlyBridge;
 
   function bridgeText(name) {
@@ -15,8 +16,8 @@
     var url = String(input && input.url ? input.url : input);
     var path = url.replace(/^https?:\/\/[^/]+/, '');
     var raw = '';
-    if (path.indexOf('/vendor/world-110m.json') !== -1) {
-      return originalFetch ? originalFetch(input) : Promise.reject(new Error('map'));
+    if (path.indexOf('world-110m.json') !== -1) {
+      return originalFetch('vendor/world-110m.json');
     }
     try { raw = bridge ? String(bridge.api(path) || '') : ''; } catch (e) { raw = ''; }
     if (!raw) {
@@ -81,11 +82,13 @@
 
   function boot() {
     applyChrome();
+    if (maximized) document.documentElement.setAttribute('data-max', '1');
     var id = IDS[card];
     var section = id && document.getElementById(id);
     if (section) {
       section.hidden = false;
       section.classList.add('is-host');
+      if (maximized) section.classList.add('is-maximized');
     }
     load(SCRIPTS[card] || [], function () {
       if (card === 'near' && window.OrbitlyFeeds) {
@@ -96,6 +99,8 @@
         });
       }
       window.dispatchEvent(new Event('resize'));
+      document.dispatchEvent(new CustomEvent('orbitly:card-layout', { detail: { id: id, maximized: maximized } }));
+      requestAnimationFrame(function () { window.dispatchEvent(new Event('resize')); });
     });
   }
 
