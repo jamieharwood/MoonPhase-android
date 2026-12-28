@@ -80,6 +80,7 @@ fun HamburgerPanel(
     onReset: () -> Unit,
     onPro: () -> Unit,
     proOwned: Boolean,
+    showProMenu: Boolean = true,
 ) {
     val ctx = LocalContext.current
     val palette = LocalPalette.current
@@ -172,7 +173,9 @@ fun HamburgerPanel(
 
         HorizontalDivider(color = border)
         MenuLink(stringResource(R.string.menu_settings), fg) { onSettings() }
-        MenuLink(if (proOwned) "${stringResource(R.string.pro_name)} ✓" else stringResource(R.string.menu_pro), fg, onPro)
+        if (showProMenu) {
+            MenuLink(if (proOwned) "${stringResource(R.string.pro_name)} ✓" else stringResource(R.string.menu_pro), fg, onPro)
+        }
         MenuLink(stringResource(R.string.menu_populate), fg, onPopulate)
         MenuLink(stringResource(R.string.menu_export_csv), fg, onExport)
         MenuLink(stringResource(R.string.menu_reset_history), fg, onReset)

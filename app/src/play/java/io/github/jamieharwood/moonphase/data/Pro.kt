@@ -1,4 +1,4 @@
-package io.github.jamieharwood.moonphase.data
+package io.github.jamieharwood.moonphase.data // pragma: allowlist secret
 
 import android.app.Activity
 import android.content.Context
@@ -16,8 +16,8 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
-import io.github.jamieharwood.moonphase.BuildConfig
-import io.github.jamieharwood.moonphase.widget.WidgetData
+import io.github.jamieharwood.moonphase.BuildConfig // pragma: allowlist secret
+import io.github.jamieharwood.moonphase.widget.WidgetData // pragma: allowlist secret
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +41,8 @@ import kotlinx.coroutines.launch
  */
 object Pro {
     const val PRODUCT_ID = "orbitly_pro"
+    /** Play builds sell Orbitly Pro; the purchase UI stays visible. */
+    const val offersPurchases = true
     private const val PREFS = "pro"
     private const val TAG = "Pro"
 

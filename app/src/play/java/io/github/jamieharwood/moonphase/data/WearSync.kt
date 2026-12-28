@@ -1,4 +1,4 @@
-package io.github.jamieharwood.moonphase.data
+package io.github.jamieharwood.moonphase.data // pragma: allowlist secret
 
 import android.content.Context
 import android.util.Log

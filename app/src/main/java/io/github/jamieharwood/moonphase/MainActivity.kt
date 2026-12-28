@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         Alerts.ensureChannel(this)
         RefreshWorker.schedule(this)
         Pro.init(this)
-        if (intent?.getBooleanExtra(EXTRA_SHOW_PRO, false) == true) showPro.value = true
+        if (Pro.offersPurchases && intent?.getBooleanExtra(EXTRA_SHOW_PRO, false) == true) showPro.value = true
         setContent {
             val night by vm.state.collectAsState()
             val pro by Pro.state.collectAsState()
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_SHOW_PRO, false)) showPro.value = true
+        if (Pro.offersPurchases && intent.getBooleanExtra(EXTRA_SHOW_PRO, false)) showPro.value = true
     }
 
     /** Opens the Orbitly Pro dialog; widgets that are locked set it when tapped. */
@@ -231,6 +231,7 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
                                         onReset = { menu = false; confirmReset = true },
                                         onPro = { menu = false; showPro = true },
                                         proOwned = pro.owned,
+                                        showProMenu = Pro.offersPurchases,
                                     )
                                 }
                             }
@@ -260,7 +261,7 @@ fun App(vm: MainViewModel, showProState: androidx.compose.runtime.MutableState<B
         }
     }
 
-    if (showPro) {
+    if (showPro && Pro.offersPurchases) {
         ProDialog(
             pro,
             onBuy = { Pro.buy(activity) },

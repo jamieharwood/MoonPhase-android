@@ -31,12 +31,12 @@ rejects, so check that file exists before building for upload.
 ## 2. Build the bundles
 
 ```bash
-./gradlew :app:bundleRelease :wear:bundleRelease
+./gradlew :app:bundlePlayRelease :wear:bundleRelease
 ```
 
 Upload these:
 
-- `app/build/outputs/bundle/release/app-release.aab`: phone
+- `app/build/outputs/bundle/playRelease/app-play-release.aab`: phone
 - `wear/build/outputs/bundle/release/wear-release.aab`: watch
 
 ## 3. Set up the app in Play Console
@@ -140,7 +140,7 @@ Organisation accounts can skip this and go straight to production, but internal 
 
 ## Before each release
 
-- [ ] `./gradlew testDebugUnitTest lintRelease` passes
+- [ ] `./gradlew testPlayDebugUnitTest lintPlayRelease` passes
 - [ ] versionCode bumped in the module(s) you are uploading
 - [ ] Add `fastlane/metadata/android/en-GB/changelogs/<versionCode>.txt` (500 characters max)
       and paste it into "Release notes"
