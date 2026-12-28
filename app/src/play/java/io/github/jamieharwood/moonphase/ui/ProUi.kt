@@ -1,4 +1,4 @@
-package io.github.jamieharwood.moonphase.ui
+package io.github.jamieharwood.moonphase.ui // pragma: allowlist secret
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import io.github.jamieharwood.moonphase.BuildConfig
-import io.github.jamieharwood.moonphase.R
-import io.github.jamieharwood.moonphase.data.Pro
+import io.github.jamieharwood.moonphase.BuildConfig // pragma: allowlist secret
+import io.github.jamieharwood.moonphase.R // pragma: allowlist secret
+import io.github.jamieharwood.moonphase.data.Pro // pragma: allowlist secret
 
 /** What Pro unlocks, shown in the dialog. Keep in step with the store listing. */
 private val FEATURES = listOf(

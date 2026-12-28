@@ -21,8 +21,19 @@ android {
         applicationId = "io.github.jamieharwood.moonphase"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.2.6"
+        versionCode = 10
+        versionName = "1.2.7"
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            isDefault = true
+        }
+        create("amazon") {
+            dimension = "store"
+        }
     }
 
     signingConfigs {
@@ -63,7 +74,7 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation(project(":core"))
-    implementation("com.google.android.gms:play-services-wearable:19.0.0") // sends settings to the watch
+    "playImplementation"("com.google.android.gms:play-services-wearable:19.0.0") // sends settings to the watch
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
@@ -74,7 +85,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.glance:glance-appwidget:1.1.1") // home-screen widgets
-    implementation("com.android.billingclient:billing-ktx:8.3.0") // Orbitly Pro one-time unlock
+    "playImplementation"("com.android.billingclient:billing-ktx:8.3.0") // Orbitly Pro one-time unlock
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")

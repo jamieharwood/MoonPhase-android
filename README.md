@@ -85,8 +85,10 @@ so its moon and phase name match the app except within about an hour of a phase 
 The app is free; a one-time £2.99 in-app purchase (`orbitly_pro`) unlocks the home-screen widgets,
 the meteor and eclipse calendar, the watch complications and Tile, night mode and the history
 charts with CSV export. See [PUBLISHING.md](PUBLISHING.md#orbitly-pro-in-app-product) for the Play
-Console setup and [`data/Pro.kt`](app/src/main/java/io/github/jamieharwood/moonphase/data/Pro.kt)
+Console setup and [`data/Pro.kt`](app/src/play/java/io/github/jamieharwood/moonphase/data/Pro.kt) <!-- pragma: allowlist secret -->
 for the billing code. Debug builds have a switch in the Pro dialog to unlock it without Play.
+The Amazon Fire (`amazon`) flavor ships with every Pro feature unlocked and does not include
+Google Play Billing or Play services.
 
 ## Build and install
 
@@ -101,15 +103,16 @@ git clone https://github.com/jamieharwood/MoonPhase-android.git
 cd MoonPhase-android
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # or set ANDROID_HOME
 
-./gradlew test                  # JVM unit tests for the calculations and parsers
-./gradlew :app:assembleRelease  # phone → app/build/outputs/apk/release/app-release.apk (minified)
-./gradlew :wear:assembleRelease # watch → wear/build/outputs/apk/release/wear-release.apk
+./gradlew test                         # JVM unit tests for the calculations and parsers
+./gradlew :app:assemblePlayRelease     # Play phone → app/build/outputs/apk/play/release/app-play-release.apk (minified)
+./gradlew :app:assembleAmazonRelease   # Amazon Fire → app/build/outputs/apk/amazon/release/app-amazon-release.apk
+./gradlew :wear:assembleRelease        # watch → wear/build/outputs/apk/release/wear-release.apk
 ```
 
 Install on a phone with USB debugging enabled:
 
 ```bash
-adb install -r app/build/outputs/apk/release/app-release.apk
+adb install -r app/build/outputs/apk/play/release/app-play-release.apk
 ```
 
 Or copy the APK to the phone and open it (allow *Install unknown apps* for your file manager when prompted).
@@ -127,7 +130,7 @@ core/src/main/java/io/github/jamieharwood/moonphase/      shared by phone and wa
 app/src/main/java/io/github/jamieharwood/moonphase/       phone app
   MainActivity.kt       Compose activity, toolbar, dialogs, theme
   MainViewModel.kt      state, refresh, history, CSV export
-  data/WearSync.kt      sends location/units to the watch
+  data/WearSync.kt      sends location/units to the watch (play flavor; amazon is a no-op)
   data/History.kt       SQLite history store (original SnapshotDocument field names), CSV, backfill
   data/Background.kt    notifications and the periodic WorkManager refresh
   data/Awtrix.kt        optional Awtrix clock push
